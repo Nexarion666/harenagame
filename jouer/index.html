@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harena</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #16241a; color: #f3ead8; font-family: system-ui, sans-serif; }
+  #ld { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; text-align: center;
+        background: radial-gradient(ellipse at 50% 35%, #2c4a31 0%, #16241a 60%, #0d150f 100%); }
+  #ld h1 { margin: 0; font: 800 clamp(42px, 9vw, 84px)/1 Georgia, serif; letter-spacing: .08em; color: #ffd98a; text-shadow: 0 3px 0 #6b4a2b, 0 0 30px rgba(255, 200, 100, .35); }
+  #bar { width: min(460px, 84vw); height: 16px; border-radius: 9px; background: #2b1f14; border: 2px solid #8a6034; overflow: hidden; }
+  #fill { width: 0; height: 100%; background: linear-gradient(90deg, #c08a2c, #ffd98a); transition: width .25s; }
+  #txt { font-size: 15px; color: #e8dcc0; min-height: 1.4em; }
+  #sub { font-size: 13px; color: #a8b8a0; max-width: 460px; line-height: 1.45; }
+  #err { display: none; color: #ff9a8a; font-weight: 600; }
+  #err button { margin-top: 10px; font: inherit; border: 0; border-radius: 10px; background: #6b4a2b; color: #fff3d6; padding: 8px 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="ld">
+  <h1>HARENA</h1>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="txt">Préparation…</div>
+  <div id="sub">Le premier chargement télécharge tout le monde du jeu (environ 115 Mo, une minute ou deux).<br>Les fois suivantes, il démarre presque tout de suite.</div>
+  <div id="err"></div>
+</div>
+<script>
+(function () {   // aucune variable globale : la page du jeu remplace celle-ci dans la même fenêtre
+  "use strict";
+  var CN = "harena-blocs", fill = document.getElementById("fill"), txt = document.getElementById("txt"), err = document.getElementById("err");
+  function fail(e) { console.error(e); err.style.display = "block"; err.innerHTML = "Le chargement a échoué (" + String(e && e.message || e) + ").<br><button onclick=\"location.reload()\">Réessayer</button>"; }
+  function getText(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " " + url); return r.text(); }); }
+  async function run() {
+    var man = await fetch("manifest.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); });
+    var cache = null; try { cache = await caches.open(CN); } catch (e) { }
+    var list = [["m/" + man.main + ".txt", man.mainSize]].concat(man.blobs.map(function (b) { return ["a/" + b[0] + ".txt", b[1]]; }));
+    var total = list.reduce(function (n, x) { return n + x[1]; }, 0), done = 0, got = {}, fromCache = 0, i = 0;
+    function prog() { var p = done / total; fill.style.width = (p * 100).toFixed(1) + "%"; txt.textContent = "Chargement du monde… " + Math.floor(p * 100) + " % (" + (done / 1e6).toFixed(0) + " / " + (total / 1e6).toFixed(0) + " Mo)"; }
+    async function one(x) {
+      var url = x[0], t = null;
+      if (cache) { try { var r = await cache.match(url); if (r) { t = await r.text(); fromCache += x[1]; } } catch (e) { } }
+      if (t === null) { t = await getText(url); if (cache) { try { await cache.put(url, new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } })); } catch (e) { } } }
+      got[url] = t; done += x[1]; prog();
+    }
+    async function worker() { while (i < list.length) { var x = list[i++]; await one(x); } }
+    prog(); var W = []; for (var k = 0; k < 8; k++) W.push(worker()); await Promise.all(W);
+    if (cache) { try { var keep = {}; list.forEach(function (x) { keep[new URL(x[0], location.href).href] = 1; }); var ks = await cache.keys(); for (var j = 0; j < ks.length; j++) if (!keep[ks[j].url]) await cache.delete(ks[j]); } catch (e) { } }   // ménage des anciennes versions
+    txt.textContent = "Démarrage du jeu…";
+    await new Promise(function (r) { setTimeout(r, 30); });
+    var segs = got[list[0][0]].split("\x01"), out = new Array(segs.length);
+    for (var s = 0; s < segs.length; s++) out[s] = (s & 1) ? got["a/" + segs[s] + ".txt"] : segs[s];
+    var html = out.join(""); got = null; segs = out = null;
+    document.open(); document.write(html); document.close();
+  }
+  run().catch(fail);
+})();
+</script>
+</body>
+</html>
