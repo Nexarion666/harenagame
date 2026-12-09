@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harena — le monde des arènes</title>
+<meta name="description" content="Harena : un monde 3D à jouer dans ton navigateur. Arènes de gladiateurs, royaumes et châteaux, casino, karting, golf, cartes à collectionner et donjons.">
+<meta property="og:title" content="Harena">
+<meta property="og:description" content="Un monde 3D gratuit à jouer dans le navigateur : arènes, royaumes, casino, karting, golf, cartes et donjons.">
+<style>
+  :root{
+    --bg:#0d1017; --bg2:#151a24; --card:#1a2030; --line:#2a3245;
+    --gold:#d9b25f; --gold2:#f3d58c; --text:#e8e4da; --muted:#9aa3b5; --red:#c2463d;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--gold2)}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* barre du haut */
+  header.top{position:sticky;top:0;z-index:10;background:rgba(13,16,23,.85);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.18em;font-size:20px;color:var(--gold2);text-decoration:none}
+  nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:15px}
+  nav a:hover{color:var(--text)}
+  nav .btn-sm{color:#1b1406;background:var(--gold);padding:7px 16px;border-radius:6px;font-weight:700}
+  nav .btn-sm:hover{color:#1b1406;background:var(--gold2)}
+
+  /* accueil */
+  .hero{position:relative;overflow:hidden;padding:110px 0 120px;text-align:center;
+    background:
+      radial-gradient(ellipse at 50% 120%, rgba(217,178,95,.28), transparent 60%),
+      radial-gradient(ellipse at 15% 0%, rgba(80,110,170,.25), transparent 55%),
+      linear-gradient(#0b0e15,#111622)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:140px;
+    background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(217,178,95,.10) 46px 52px,transparent 52px 98px);
+    -webkit-mask:linear-gradient(transparent,#000);mask:linear-gradient(transparent,#000)}
+  .hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(56px,11vw,128px);letter-spacing:.14em;margin:0;line-height:1;
+    background:linear-gradient(180deg,#fff3cf,var(--gold) 60%,#8a6a2c);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 60px rgba(217,178,95,.25)}
+  .hero p.tag{font-size:clamp(18px,2.4vw,22px);color:var(--text);max-width:680px;margin:22px auto 0}
+  .hero p.sub{color:var(--muted);margin:10px auto 0;max-width:640px}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:38px}
+  .btn{display:inline-block;padding:16px 38px;border-radius:8px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:.04em;transition:transform .12s,background .12s}
+  .btn.play{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1b1406;box-shadow:0 8px 30px rgba(217,178,95,.35)}
+  .btn.play:hover{transform:translateY(-2px)}
+  .btn.ghost{border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.03)}
+  .btn.ghost:hover{border-color:var(--gold)}
+  .note{margin-top:18px;font-size:14px;color:var(--muted)}
+  .badge18{display:inline-block;border:1px solid var(--red);color:#f0a39c;border-radius:4px;padding:0 6px;font-weight:700;font-size:13px;margin-right:6px}
+
+  section{padding:80px 0;border-top:1px solid var(--line)}
+  section h2{font-family:Georgia,"Times New Roman",serif;font-size:34px;margin:0 0 8px;color:var(--gold2);letter-spacing:.03em}
+  section .lead{color:var(--muted);margin:0 0 36px;max-width:720px}
+
+  /* ce qu'on peut faire */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 20px;transition:border-color .15s,transform .15s}
+  .card:hover{border-color:rgba(217,178,95,.6);transform:translateY(-2px)}
+  .card .ic{font-size:30px;line-height:1}
+  .card h3{margin:12px 0 6px;font-size:18px}
+  .card p{margin:0;color:var(--muted);font-size:15px}
+
+  /* chiffres */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-top:40px}
+  .stat{text-align:center;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
+  .stat b{display:block;font-family:Georgia,serif;font-size:36px;color:var(--gold2)}
+  .stat span{color:var(--muted);font-size:14px}
+
+  /* commandes */
+  .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 30px}
+  .key{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+  kbd{min-width:44px;text-align:center;display:inline-block;padding:4px 9px;border-radius:6px;background:#232a3b;border:1px solid #39435a;border-bottom-width:3px;font:600 14px ui-monospace,Consolas,monospace;color:var(--text)}
+
+  /* nouveautés */
+  .news{display:grid;gap:14px}
+  .news article{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:16px 20px}
+  .news h3{margin:0 0 4px;font-size:17px}
+  .news h3 small{color:var(--gold);font-weight:600;margin-right:8px}
+  .news p{margin:0;color:var(--muted);font-size:15px}
+
+  /* bas de page */
+  .final{text-align:center;background:radial-gradient(ellipse at 50% 0%, rgba(217,178,95,.15), transparent 60%)}
+  footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+  @media (max-width:640px){
+    nav a:not(.btn-sm){display:none}
+    .hero{padding:80px 0 90px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#">HARENA</a>
+    <nav>
+      <a href="#monde">Le monde</a>
+      <a href="#commandes">Commandes</a>
+      <a href="#nouveautes">Nouveautés</a>
+      <a class="btn-sm" href="#bientot">Bientôt</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>HARENA</h1>
+    <p class="tag">Un immense monde 3D à jouer directement dans ton navigateur. Bats-toi dans l'arène, conquiers des châteaux, fais fortune au casino.</p>
+    <p class="sub">Gratuit, rien à installer. Bientôt jouable ici.</p>
+    <div class="cta">
+      <a class="btn play" href="#bientot">⏳ BIENTÔT DISPONIBLE</a>
+      <a class="btn ghost" href="#monde">Découvrir le monde</a>
+    </div>
+    <p class="note"><span class="badge18">18+</span>Ordinateur avec clavier et souris (manette Xbox acceptée).</p>
+  </div>
+</div>
+
+<section id="monde">
+  <div class="wrap">
+    <h2>Un monde, mille choses à faire</h2>
+    <p class="lead">Harena commence dans une clairière, au milieu d'une forêt. Autour, il y a des cités, des déserts, une Rome antique, des royaumes en guerre… et tout un monde à explorer.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">⚔️</div><h3>Arènes et gladiateurs</h3><p>Duels, séries de combats, gladiateurs en équipe en 3 contre 3 ou 10 contre 10, et paris sur chaque combat.</p></div>
+      <div class="card"><div class="ic">🏰</div><h3>Royaumes et châteaux</h3><p>Plus de 100 châteaux à prendre, des gardes à équiper et des guerres entre royaumes.</p></div>
+      <div class="card"><div class="ic">🎰</div><h3>Casino impérial</h3><p>Poker et tournois, blackjack et tables de jeu, dans un casino de luxe avec restaurant.</p></div>
+      <div class="card"><div class="ic">🏎️</div><h3>Karting, voitures et F1</h3><p>Courses de karting, voitures à acheter et à conduire, une autoroute qui fait le tour du monde et un circuit de F1.</p></div>
+      <div class="card"><div class="ic">⛳</div><h3>Golf et mini-putt</h3><p>Un parcours de golf complet et un mini-putt de 18 trous dans les dunes.</p></div>
+      <div class="card"><div class="ic">🃏</div><h3>Les Arcanes</h3><p>Un jeu de cartes à collectionner : boosters, decks, échanges et un maître à défier.</p></div>
+      <div class="card"><div class="ic">💀</div><h3>Donjons</h3><p>Des donjons de plus en plus durs, un mode hardcore et du butin rare.</p></div>
+      <div class="card"><div class="ic">🏡</div><h3>Maisons et manoirs</h3><p>Achète une maison ou un manoir, meuble-la et reçois tes amis.</p></div>
+      <div class="card"><div class="ic">🤝</div><h3>Des PNJ vivants</h3><p>Fais-toi des amis qui te suivent, se battent avec toi, jouent avec toi et t'attendent chez toi.</p></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>104</b><span>châteaux</span></div>
+      <div class="stat"><b>16</b><span>menhirs de téléportation</span></div>
+      <div class="stat"><b>36</b><span>trous de golf et de mini-putt</span></div>
+      <div class="stat"><b>340+</b><span>mises à jour</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="commandes">
+  <div class="wrap">
+    <h2>Commandes de base</h2>
+    <p class="lead">Les commandes s'apprennent en deux minutes. Le guide complet est dans le jeu.</p>
+    <div class="keys">
+      <div class="key"><kbd>WASD</kbd><span>Se déplacer (ZQSD sur un clavier français)</span></div>
+      <div class="key"><kbd>Souris</kbd><span>Regarder autour de soi</span></div>
+      <div class="key"><kbd>Clic G</kbd><span>Attaque tout autour (360°)</span></div>
+      <div class="key"><kbd>Clic D</kbd><span>Attaque frontale</span></div>
+      <div class="key"><kbd>Espace</kbd><span>Sauter</span></div>
+      <div class="key"><kbd>E</kbd><span>Parler, interagir, s'asseoir</span></div>
+      <div class="key"><kbd>1 – 6</kbd><span>Barre de sorts</span></div>
+      <div class="key"><kbd>Échap</kbd><span>Menu</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="nouveautes">
+  <div class="wrap">
+    <h2>Nouveautés</h2>
+    <p class="lead">Harena reçoit de nouvelles choses presque tous les jours.</p>
+    <div class="news">
+      <article><h3><small>v341</small>Voitures qui ne restent plus coincées</h3><p>Si l'avant touche un mur, on peut toujours reculer et tourner pour se dégager.</p></article>
+      <article><h3><small>v340</small>L'Archimage Valdémar</h3><p>Un maître des Arcanes au deck redoutable t'attend au Comptoir des Arcanes. Bats-le pour gagner 25 000 or.</p></article>
+      <article><h3><small>v339</small>Adresses et « Attends-moi chez moi »</h3><p>Chaque maison a son adresse, et tes amis PNJ peuvent aller t'attendre chez toi.</p></article>
+      <article><h3><small>v338</small>Couleurs d'équipe dans les paris</h3><p>Équipe bleue contre équipe rouge, partout dans le programme du bookmaker.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="final" id="bientot">
+  <div class="wrap">
+    <h2>Harena arrive bientôt</h2>
+    <p class="lead" style="margin:0 auto 30px">Le jeu ouvrira bientôt ici. Ton aventure commencera dans la clairière.</p>
+    <a class="btn play" href="#bientot">⏳ BIENTÔT DISPONIBLE</a>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Harena · harenagame.com</span>
+    <span><span class="badge18">18+</span>Jeu réservé aux 18 ans et plus · Conditions d'utilisation et confidentialité dans le jeu</span>
+  </div>
+</footer>
+
+</body>
+</html>
