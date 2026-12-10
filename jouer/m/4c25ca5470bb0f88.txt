@@ -36295,16 +36295,23 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     for (const [h0, h1, ya, yb] of hs) { if (h0 > a) B(a, h0, y0, y1); if (ya > y0) B(h0, h1, y0, ya); if (yb < y1) B(h0, h1, yb, y1); a = Math.max(a, h1); }
     if (a < A1) B(a, A1, y0, y1);
   }
+  // une fenêtre (centre a, côté avant vi = 1 / arrière) donne-t-elle sur une autre maison collée ?
+  function winBlocked(d, a, back) {
+    const p = d.W(a, back ? d.D + 0.4 : -0.4);
+    for (const h of MD.values()) if (p[0] > h.x0 && p[0] < h.x1 && p[1] > h.z0 && p[1] < h.z1) return true;
+    try { const t = tileAt(Math.floor(p[0]), Math.floor(p[1])); if (t && solidTile(t, "me") && t !== "e") return true; } catch (e) { }
+    return false; }
+  FLR.wb = winBlocked;
   // un étage débloqué de la Cité : murs intérieurs enduits (fenêtres = vitres), plancher, plafond
   function cityRoom(g, d, n, k) {
     const y0 = d.hOf(n), y1 = n + 1 < d.fl ? d.hOf(n + 1) - 0.1 : d.top - 0.1, { U0, U1, V0, V1, a0, a1 } = d, e = 0.05;
     const step = (a1 - a0) / Math.max(1, Math.floor((a1 - a0 - 1.5) / 2.8)), WN = []; for (let a = a0 + step / 2; a < a1; a += step) if (a - 0.55 > U0 + 0.1 && a + 0.55 < U1 - 0.1) WN.push(a);
-    const holes = WN.map(a => [a - 0.55, a + 0.55, y0 + 0.9, y0 + 2.65]);
-    wallRun(g, "plaster", d, "u", U0, U1, V0, V0 + e, y0, y1, holes, { col: VC.cream }); wallRun(g, "plaster", d, "u", U0, U1, V1 - e, V1, y0, y1, holes, { col: VC.cream });
+    const WF = WN.filter(a => !winBlocked(d, a, false)), WB = WN.filter(a => !winBlocked(d, a, true)), hole = a => [a - 0.55, a + 0.55, y0 + 0.9, y0 + 2.65];
+    wallRun(g, "plaster", d, "u", U0, U1, V0, V0 + e, y0, y1, WF.map(hole), { col: VC.cream }); wallRun(g, "plaster", d, "u", U0, U1, V1 - e, V1, y0, y1, WB.map(hole), { col: VC.cream });
     bx(g, "plaster", d, U0, U0 + e, V0, V1, y0, y1, { col: VC.cream }); bx(g, "plaster", d, U1 - e, U1, V0, V1, y0, y1, { col: VC.cream });
-    for (const a of WN) for (const [c0, c1] of [[0.02, V0 + 0.05], [V1 - 0.05, d.D - 0.02]]) {   // embrasures : on voit dehors par la fenêtre
+    for (const [a, c0, c1] of WF.map(a => [a, 0.02, V0 + 0.05]).concat(WB.map(a => [a, V1 - 0.05, d.D - 0.02]))) {   // embrasures : on voit dehors par la fenêtre
       bx(g, "plaster", d, a - 0.62, a - 0.55, c0, c1, y0 + 0.9, y0 + 2.65, { col: VC.cream }); bx(g, "plaster", d, a + 0.55, a + 0.62, c0, c1, y0 + 0.9, y0 + 2.65, { col: VC.cream });
-      bx(g, "plank", d, a - 0.62, a + 0.62, c0, c1, y0 + 0.84, y0 + 0.9, { col: OAK }); bx(g, "plaster", d, a - 0.62, a + 0.62, c0, c1, y0 + 2.65, y0 + 2.72, { col: VC.cream }); }
+      bx(g, "plaster", d, a - 0.62, a + 0.62, c0, c1, y0 + 0.86, y0 + 0.94, { col: VC.cream }); bx(g, "plaster", d, a - 0.62, a + 0.62, c0, c1, y0 + 2.65, y0 + 2.72, { col: VC.cream }); }
     for (const [c0, c1] of [[V0 + e, V0 + e + 0.03], [V1 - e - 0.03, V1 - e]]) bx(g, "plank", d, U0 + e, U1 - e, c0, c1, y0, y0 + 0.14, { col: OAK });   // plinthes
   }
   // coque d'une tour-maison de royaume (murs de pierre de 1 m, fenêtres, porte, créneaux, sol du rez-de-chaussée)
@@ -36341,7 +36348,7 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     if (d.own) { slab(g, "plaster", d, HR, d.top - 0.5, d.top - 0.4, { col: VC.cream, skip: "B" });
       for (const q of minus([d.a0 + d.T - 0.01, d.a1 - d.T + 0.01, d.T - 0.01, d.D - d.T + 0.01], HR)) bx(g, "flag", d, q[0], q[1], q[2], q[3], d.top - 0.4, d.top, { skip: "b" }); }
     if (roofOpen) { const [u0, u1, v0, v1] = HR;   // trappe : cadre de bois autour de l'ouverture
-      if (d.city) { const R = d.roofR, Hw = S[d.fl].r; for (const q of minus([R[0], R[2], R[1], R[3]], [Hw[0], Hw[2], Hw[1], Hw[3]])) g.box("flag", q[0], d.top, q[2], q[1], d.top + 0.05, q[3], { skip: "b" }); }
+      if (d.city) { const h = d.hh, Hw = S[d.fl].r; for (const q of minus([h.x0 - 0.3, h.x1 + 0.3, h.z0 - 0.3, h.z1 + 0.3], [Hw[0], Hw[2], Hw[1], Hw[3]])) g.box("flag", q[0], d.top, q[2], q[1], d.top + 0.05, q[3], { skip: "b" }); }
       for (const q of [[u0 - 0.12, u0, v0 - 0.12, v1 + 0.12], [u1, u1 + 0.12, v0 - 0.12, v1 + 0.12], [u0, u1, v0 - 0.12, v0], [u0, u1, v1, v1 + 0.12]]) bx(g, "plank", d, q[0], q[1], q[2], q[3], d.top, d.top + 0.16, { col: OAK }); }
     for (let n = 1; n <= Math.min(nOpen, d.fl - 1); n++) { const yc = (n + 1 < d.fl ? d.hOf(n + 1) : d.top) - 0.16, um = (d.U0 + d.U1) / 2, vm = (d.V0 + d.V1) / 2;   // lanterne au plafond
       bx(g, "iron", d, um - 0.03, um + 0.03, vm - 0.03, vm + 0.03, yc - 0.5, yc); bx(g, "iron", d, um - 0.2, um + 0.2, vm - 0.2, vm + 0.2, yc - 0.82, yc - 0.5, { skip: "bB" }); bx(g, "glow", d, um - 0.15, um + 0.15, vm - 0.15, vm + 0.15, yc - 0.78, yc - 0.54, { col: [1, 0.82, 0.5] }); }
@@ -36418,7 +36425,7 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     if (d.city) { const { a0, a1, D } = d, step = (a1 - a0) / Math.max(1, Math.floor((a1 - a0 - 1.5) / 2.8));
       for (let n = 1; n <= Math.min(nOpen, d.fl - 1); n++) { const y0 = d.hOf(n) + 0.85, y1 = d.hOf(n) + 2.7;
         for (let a = a0 + step / 2; a < a1; a += step) { if (!(a - 0.55 > d.U0 + 0.1 && a + 0.55 < d.U1 - 0.1)) continue;
-          for (const [vA, vB, vi] of [[-0.3, 0.3, 1], [D - 0.3, D + 0.3, D - 1]]) { const r = d.wr(a - 0.62, a + 0.62, vA, vB), p0 = d.W(a, (vA + vB) / 2), p1 = d.W(a, vi), il = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ix = (p1[0] - p0[0]) / il, iz = (p1[1] - p0[1]) / il;
+          for (const [vA, vB, vi] of [[-0.3, 0.3, 1], [D - 0.3, D + 0.3, D - 1]]) { if (winBlocked(d, a, vi !== 1)) continue; const r = d.wr(a - 0.62, a + 0.62, vA, vB), p0 = d.W(a, (vA + vB) / 2), p1 = d.W(a, vi), il = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ix = (p1[0] - p0[0]) / il, iz = (p1[1] - p0[1]) / il;
             J.push({ id: d.key + ":w" + n + ":" + a.toFixed(2) + ":" + vi, box: [r[0], y0, r[1], r[2], y1, r[3]], op: P => {   // (le mur de façade est un grand quad : la boîte le touche)
               const pc = d.W(a, vi === 1 ? 0 : D), ci = d.fx ? 0 : 2, ai = d.fx ? 2 : 0, cv = d.fx ? pc[0] : pc[1];
               if (P.every(p => Math.abs(p[ci] - cv) < 0.02)) {   // mur de façade : on y perce la fenêtre
