@@ -4228,8 +4228,8 @@ function render3dMain(now) {
     FPW.visible = false; CAMD += (CAMT - CAMD) * 0.18;
     if (TPL.on) {   // derrière le personnage, qui regarde droit devant
       if (document.pointerLockElement === cv && uiOpen()) document.exitPointerLock();
-      const t3 = sstep((CAMD - 2.2) / 8), ty3 = 1.15 + 0.35 * t3 + P.elev, fx = Math.cos(TPL.yaw), fz = Math.sin(TPL.yaw), ce = Math.cos(TPL.el);
-      CAM.position.set(px - fx * ce * CAMD, ty3 + Math.sin(TPL.el) * CAMD, pz - fz * ce * CAMD); CAM.lookAt(px + fx * 1.2, ty3, pz + fz * 1.2);
+      const cd = window.CAMCLAMP ? CAMCLAMP(CAMD) : CAMD, t3 = sstep((cd - 2.2) / 8), ty3 = 1.15 + 0.35 * t3 + P.elev, fx = Math.cos(TPL.yaw), fz = Math.sin(TPL.yaw), ce = Math.cos(TPL.el);
+      CAM.position.set(px - fx * ce * cd, ty3 + Math.sin(TPL.el) * cd, pz - fz * ce * cd); CAM.lookAt(px + fx * 1.2, ty3, pz + fz * 1.2);
     } else {
     const t = sstep((CAMD - 2.2) / 11.8), far = Math.max(0, (CAMD - 14) / 20);
     const el = (14 + 35 * t + 21 * far) * Math.PI / 180, ty = 0.6 + 1.0 * (1 - t) + P.elev;   // plus on s'approche, plus la caméra est basse et regarde la tête du personnage
@@ -14343,7 +14343,7 @@ function ldUnreg(o) {
 }
 function ldMount(o) {
   const b = o.b, M = LD_MOD[b[1]], k = M.kind, [x0, z0, x1, z1] = ldRect(b[1], b[2], b[3], b[4]); o.grp = new THREE.Group();
-  if (k === "house") { const e = vrHouse(ldHouseSpec(b)); o.grp.add(e.g); o.e = e; BGR.push(e); }
+  if (k === "house" && M.tower && window.FLR) FLR.mount(o, b); else if (k === "house") { const e = vrHouse(ldHouseSpec(b)); o.grp.add(e.g); o.e = e; BGR.push(e); }
   else if (k === "church") { const sp = { x0, z0, x1, z1, door: { s: o.W ? "N" : "S", a: x0 + 6, b: x0 + 12 }, winter: o.W, seed: 4711 + x0 * 7 + z0 * 13 }, e = o.W ? vrChurchN(sp) : vrChurchS(sp); o.grp.add(e.g); o.e = e; BGR.push(e); }
   else if (k !== "castle") { const g = new VGB();
     if (k === "pal") ldPalGeo(g, b, false); else if (k === "palg") ldPalGeo(g, b, true); else if (k === "wall") ldWallGeo(g, b, o.W); else if (k === "arena") ldArenaGeo(g, b, o.W);
@@ -24005,7 +24005,18 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
 
   // ---------- v343 : DIVANS ET FAUTEUILS EN PLUS (plusieurs par maison, posés là où tu te tiens) ----------
   // save.furn[clé].ext = [{ t, x, z, a, y }] ; sièges dans FURN.extSeats (aussi pour les amis PNJ, voir HWAIT) ; publiés aux autres joueurs (champ hx)
-  const XS = { arm: { n: "Fauteuil", p: 1200, s: 1 }, s2: { n: "Divan 2 places", p: 2500, s: 2 }, s3: { n: "Divan 3 places", p: 4000, s: 3 } }, XMAX = 12;
+  const XS = { arm: { n: "Fauteuil", p: 1200, s: 1 }, s2: { n: "Divan 2 places", p: 2500, s: 2 }, s3: { n: "Divan 3 places", p: 4000, s: 3 } }, XMAX = 24; Object.assign(XS, { tv1: { n: "Petit écran", p: 3000, s: 0, tv: 1 }, tv2: { n: "Grand écran", p: 9000, s: 0, tv: 2 }, tv3: { n: "Très grand écran de cinéma", p: 25000, s: 0, tv: 3 },
+    b1: { n: "Lit simple", p: 1500, s: 0, bed: 0.95 }, b2: { n: "Lit double", p: 4000, s: 0, bed: 1.5 }, b3: { n: "Grand lit royal à baldaquin", p: 12000, s: 0, bed: 2.0, can: 1 } });   // v349
+  function bedModel(L) {   // tête du lit vers −z
+    if (!MT) mats(); if (!MT.bedW) { MT.bedW = new THREE.MeshLambertMaterial({ color: 0x5a3820 }); MT.lin = new THREE.MeshLambertMaterial({ color: 0xece4d2 }); MT.cov = new THREE.MeshLambertMaterial({ color: L.can ? 0x7a1424 : 0x2e4a7a }); MT.cov2 = new THREE.MeshLambertMaterial({ color: 0x7a1424 }); MT.gold = new THREE.MeshLambertMaterial({ color: 0xc9a25a }); }
+    const G = new THREE.Group(), w = L.bed, cv = L.can ? MT.cov2 : MT.cov;
+    box(G, MT.bedW, w + 0.12, 0.34, 2.15, 0, 0.17, 0); box(G, MT.lin, w, 0.2, 2.0, 0, 0.44, 0.02); box(G, cv, w + 0.04, 0.07, 1.35, 0, 0.56, 0.35);
+    const np = w > 1.2 ? 2 : 1; for (let i = 0; i < np; i++) box(G, MT.lin, w / np - 0.12, 0.12, 0.4, (i - (np - 1) / 2) * (w / np), 0.6, -0.72);
+    box(G, MT.bedW, w + 0.12, L.can ? 1.4 : 1.0, 0.08, 0, L.can ? 0.7 : 0.5, -1.07);
+    if (L.can) { for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(G, MT.gold, 0.08, 2.2, 0.08, x * (w / 2 + 0.04), 1.1, z * 1.06); box(G, cv, w + 0.2, 0.25, 2.25, 0, 2.15, 0); }
+    return G;
+  }
+  function xTv(i, k) { const G = tvModel(i, k); try { const F = save.furn && save.furn[k]; if (F && !F.tv && !F.sofa && !F.ch) delete save.furn[k]; } catch (e) { } return G; }
   const xsOf = key => { const F = furnOf(key); return Array.isArray(F.ext) ? F.ext : (F.ext = []); };
   function armModel() {
     if (!MT) mats(); if (!MT.arm) MT.arm = new THREE.MeshLambertMaterial({ color: 0x3e5a2a });
@@ -24014,7 +24025,7 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
     box(G, a, 0.16, 0.34, 0.85, -0.4, 0.55, 0); box(G, a, 0.16, 0.34, 0.85, 0.4, 0.55, 0);
     return G;
   }
-  const xModel = t => t === "arm" ? armModel() : sofaModel(XS[t] ? XS[t].s : 2);
+  const xModel = (t, k) => XS[t] && XS[t].tv ? xTv(XS[t].tv, k) : XS[t] && XS[t].bed ? bedModel(XS[t]) : t === "arm" ? armModel() : sofaModel(XS[t] ? XS[t].s : 2);
   function xSeats(o) {
     const S = XS[o.t] || XS.s2, ca = Math.cos(o.a), sa = Math.sin(o.a), out = [];
     for (let i = 0; i < S.s; i++) { const off = (i - (S.s - 1) / 2) * 1.1; out.push({ x: o.x + off * ca, z: o.z - off * sa, fx: sa, fz: ca, dir: Math.atan2(ca, sa) }); }
@@ -24022,21 +24033,21 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
   }
   FURN.extSeats = []; FURN.remSeats = [];
   const RX = new Map();   // autres joueurs : id → { v, keys }
-  function xAdd(k, o, y) { const G = xModel(o.t); G.position.set(o.x, y, o.z); G.rotation.y = o.a; G.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); SC.add(G); FURN.groups.set(k, G); }
+  function xAdd(k, o, y) { const G = xModel(o.t, k); G.position.set(o.x, y, o.z); G.rotation.y = o.a; G.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); SC.add(G); FURN.groups.set(k, G); }
   function placeExt(key) {
-    for (const [k, g] of [...FURN.groups]) if (k.startsWith(key + ":x")) { SC.remove(g); FURN.groups.delete(k); }
+    for (const [k, g] of [...FURN.groups]) if (k.startsWith(key + ":x")) { SC.remove(g); FURN.groups.delete(k); try { dropScreen(k); } catch (e) { } }
     const t = FURN.owned.find(o => o.key === key); if (!t) return;
     xsOf(key).forEach((o, i) => xAdd(key + ":x" + i, o, o.y != null ? o.y : t.y));
     xRefresh();
   }
   function xRefresh() {
-    const L = []; for (const t of FURN.owned) for (const o of xsOf(t.key)) for (const s of xSeats(o)) L.push(Object.assign({ key: t.key, ext: 1 }, s));
+    const L = []; for (const t of FURN.owned) for (const o of xsOf(t.key)) for (const s of xSeats(o)) L.push(Object.assign({ key: t.key, ext: 1, y: o.y != null ? o.y : 0 }, s));
     FURN.extSeats = L; try { if (window.HWAIT) HWAIT.spots.clear(); } catch (e) { }
   }
   const xHere = () => ({ x: +(P.x / TS).toFixed(2), z: +(P.y / TS).toFixed(2), a: +(Math.PI / 2 - P.dir).toFixed(3), y: (P.elev || 0) > 0.3 ? +P.elev.toFixed(2) : null });
   function xBuy(key, t) {
     const L = XS[t], A = xsOf(key); if (!L) return;
-    if (A.length >= XMAX) { toastS("🪑 Maximum " + XMAX + " sièges en plus par maison"); return; }
+    if (A.length >= XMAX) { toastS("🪑 Maximum " + XMAX + " meubles en plus par maison"); return; }
     if ((save.gold || 0) < L.p) { toastS("🪙 Il faut " + L.p.toLocaleString("fr-FR") + " or (" + L.n + ")"); return; }
     save.gold -= L.p; A.push(Object.assign({ t }, xHere())); persist(); placeExt(key); xPub(true);
     toastS("🛋️ " + L.n + " posé là où tu es (" + L.p.toLocaleString("fr-FR") + " or)"); xDraw();
@@ -24055,7 +24066,7 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
     if (Date.now() - xRemAt < 2000) return; xRemAt = Date.now();
     let PL = {}; try { PL = ST.entities.players || {}; } catch (e) { }
     const L = [];
-    for (const [id, R] of [...RX]) if (!PL[id] || id === MYID || PL[id].hx !== R.v) { for (const k of R.keys) { const g = FURN.groups.get(k); if (g) { SC.remove(g); FURN.groups.delete(k); } } RX.delete(id); }
+    for (const [id, R] of [...RX]) if (!PL[id] || id === MYID || PL[id].hx !== R.v) { for (const k of R.keys) { const g = FURN.groups.get(k); if (g) { SC.remove(g); FURN.groups.delete(k); } try { dropScreen(k); } catch (e) { } } RX.delete(id); }
     for (const id in PL) { if (id === MYID || !PL[id].hx) continue; let A = null; try { A = JSON.parse(PL[id].hx); } catch (e) { } if (!Array.isArray(A)) continue;
       let R = RX.get(id);
       if (!R) { R = { v: PL[id].hx, keys: [], seats: [] }; A.slice(0, 40).forEach((q, i) => { if (!XS[q[0]] || !isFinite(q[1]) || !isFinite(q[2])) return; const o = { t: q[0], x: +q[1], z: +q[2], a: +q[3] || 0 }, k = "rx:" + id + ":" + i; xAdd(k, o, +q[4] || 0); R.keys.push(k); for (const s of xSeats(o)) R.seats.push(Object.assign({ key: "rx:" + id, ext: 1, y: +q[4] || 0 }, s)); }); RX.set(id, R); }
@@ -24073,20 +24084,20 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
     if (FURN.xKey && FURN.xKey !== xn) { UI.style.display = "none"; FURN.xKey = null; }
     return best;
   }
-  const xbtn = document.createElement("button"); xbtn.id = "furnBtn2"; xbtn.textContent = "🪑 Divans et fauteuils";
+  const xbtn = document.createElement("button"); xbtn.id = "furnBtn2"; xbtn.textContent = "🛋️ Meubles et étages";
   xbtn.style.cssText = "position:fixed;left:14px;bottom:156px;z-index:47;padding:9px 14px;border-radius:10px;border:1px solid #c9a25a;background:#3a2a18;color:#ffd94a;font:800 14px system-ui;cursor:pointer;display:none";
   document.body.appendChild(xbtn);
   function xDraw() {
     const key = FURN.xKey; if (!key) return; const A = xsOf(key), gold = save.gold || 0;
-    let h = `<h3>🛋️ Divans et fauteuils en plus</h3><div style="font-size:12px;opacity:.85">Or : ${gold.toLocaleString("fr-FR")} · ${A.length}/${XMAX} sièges · Le siège est posé <b>là où tu te tiens</b>, tourné vers où tu regardes. Tes amis PNJ et les autres joueurs peuvent s'y asseoir (E).</div>`;
-    for (const k in XS) { const L = XS[k]; h += `<div class="row"><span>${L.n} · ${L.s} place${L.s > 1 ? "s" : ""} · ${L.p.toLocaleString("fr-FR")} or</span><button data-xb="${k}" ${A.length >= XMAX || gold < L.p ? "disabled" : ""}>Acheter ici</button></div>`; }
+    let h = `<h3>🛋️ Meubles en plus : divans, fauteuils, télés, lits</h3><div style="font-size:12px;opacity:.85">Or : ${gold.toLocaleString("fr-FR")} · ${A.length}/${XMAX} sièges · Le siège est posé <b>là où tu te tiens</b>, tourné vers où tu regardes. Tes amis PNJ et les autres joueurs peuvent s'y asseoir (E).</div>`;
+    for (const k in XS) { const L = XS[k]; h += `<div class="row"><span>${L.n} · ${L.s ? L.s + " place" + (L.s > 1 ? "s" : "") : L.tv ? "télé en direct" : "lit"} · ${L.p.toLocaleString("fr-FR")} or</span><button data-xb="${k}" ${A.length >= XMAX || gold < L.p ? "disabled" : ""}>Acheter ici</button></div>`; }
     if (A.length) h += `<div style="margin-top:8px"><b>Tes sièges</b></div>` + A.map((o, i) => `<div class="row"><span>${i + 1}. ${(XS[o.t] || XS.s2).n}</span><span><button class="g" data-xm="${i}">Déplacer ici</button> <button class="g" data-xd="${i}">Vendre (½)</button></span></div>`).join("");
-    h += `<div style="margin-top:8px;text-align:right"><button class="g" id="xClose">Fermer</button></div>`;
+    h += (window.FLR ? FLR.ui(key) : ""); h += `<div style="margin-top:8px;text-align:right"><button class="g" id="xClose">Fermer</button></div>`;
     UI.innerHTML = h; UI.style.display = "block";
     UI.querySelectorAll("[data-xb]").forEach(b => b.onclick = () => xBuy(FURN.xKey, b.dataset.xb));
     UI.querySelectorAll("[data-xm]").forEach(b => b.onclick = () => xMove(FURN.xKey, +b.dataset.xm));
     UI.querySelectorAll("[data-xd]").forEach(b => b.onclick = () => xSell(FURN.xKey, +b.dataset.xd));
-    UI.querySelector("#xClose").onclick = () => { UI.style.display = "none"; FURN.xKey = null; };
+    UI.querySelector("#xClose").onclick = () => { UI.style.display = "none"; FURN.xKey = null; }; UI.querySelectorAll("[data-fl]").forEach(b => b.onclick = () => { FLR.buy(FURN.xKey); xDraw(); });
   }
   xbtn.onclick = () => { if (!FURN.xNear) return; FURN.uiKey = null; FURN.xKey = FURN.xNear; xDraw(); };
   FURN.xTest = { xBuy, xMove, xSell, xDraw, xRemote, xPub, XS };
@@ -35859,7 +35870,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
         if (f[0] === "lectus" || f[0] === "lectus2") { const ax = f[3] == null ? 0 : (f[3] < 2 ? 0 : Math.PI / 2), ux = Math.cos(ax), uz = -Math.sin(ax); S.bed.push({ x: f[1], z: f[2], y: 0.71, hx: f[3] % 2 ? ux : -ux, hz: f[3] % 2 ? uz : -uz, k: "bed", L: f[0] === "lectus" ? 2.3 : 2.0 }); }
         else if (f[0] === "table") { S.seat.push({ x: f[1], z: f[2] + 0.95, y: 0, fx: 0, fz: -1, k: "seat", needStool: 1 }); S.seat.push({ x: f[1], z: f[2] - 0.95, y: 0, fx: 0, fz: 1, k: "seat", needStool: 1 }); } } } catch (e) { }
     try { for (const [k, g] of FURN.groups) if (k.endsWith(":sofa") && inR(g.position.x, g.position.z)) S.sofa.push({ x: g.position.x, z: g.position.z, y: 0, fx: Math.sin(g.rotation.y), fz: Math.cos(g.rotation.y), k: "sofa" }); } catch (e) { }
-    try { for (const q of FURN.extSeats || []) if (inR(q.x, q.z)) S.sofa.push({ x: q.x, z: q.z, y: 0, fx: q.fx, fz: q.fz, k: "sofa" }); } catch (e) { }
+    try { for (const q of FURN.extSeats || []) if (inR(q.x, q.z) && !(q.y > 0.3)) S.sofa.push({ x: q.x, z: q.z, y: 0, fx: q.fx, fz: q.fz, k: "sofa" }); } catch (e) { }
     HW.spots.set(hid, S); return S; }
   const free3 = (x, z, r) => { try { return !blocked(x * TS, z * TS, r * TS); } catch (e) { return true; } };
   function placeFor(G, w, d, avoid) {   // une place libre le long d'un mur intérieur (rectangle w × d)
@@ -35952,12 +35963,12 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     it.bb = b; ETG.items.set(it.k, it); ETG.dirty = true;
   }
   const cell = (x, z) => ETG.grid.get(ck(Math.floor(x / CS), Math.floor(z / CS)));
-  const stairH = (S, x, z) => { const r = S.r, u = S.ax === "x" ? (x - r[0]) / (r[2] - r[0]) : (z - r[1]) / (r[3] - r[1]); return S.h1 * Math.max(0, Math.min(1, S.top === "lo" ? 1 - u : u)); };
+  const stairH = (S, x, z) => { const r = S.r, u = S.ax === "x" ? (x - r[0]) / (r[2] - r[0]) : (z - r[1]) / (r[3] - r[1]); return (S.h0 || 0) + (S.h1 - (S.h0 || 0)) * Math.max(0, Math.min(1, S.top === "lo" ? 1 - u : u)); };
   // en (x, z) : escalier (+ sa hauteur), plancher porteur à la hauteur h, mur d'étage à la hauteur h
   function at(x, z, h) {
     const c = cell(x, z), o = { st: null, sh: 0, fl: false, w: false }; if (!c) return o;
     for (const it of c) {
-      if (it.st && !o.st && inR(it.st.r, x, z)) { o.st = it.st; o.sh = stairH(it.st, x, z); }
+      if (it.st && !o.st && inR(it.st.r, x, z) && (it.st.h0 == null || Math.abs((h || 0) - it.st.h0) < 0.4 || Math.abs((h || 0) - it.st.h1) < 0.4)) { o.st = it.st; o.sh = stairH(it.st, x, z); }
       if (h && Math.abs(it.h - h) < 0.4) { if (!o.fl && it.fl && it.fl.some(r => inR(r, x, z))) o.fl = true; if (!o.w && it.w && it.w.some(r => inR(r, x, z))) o.w = true;
         if (it.ho && it.ho.some(r => inR(r, x, z)) && !(it.st && inR(it.st.r, x, z))) o.ho = true; }   // trémie de l'escalier : le vide
     }
@@ -35969,7 +35980,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   { const _ea = elevAt;
     // en ligne : hauteur d'un AUTRE joueur — même logique que pour moi (il monte s'il passe le milieu d'un escalier, redescend hors plancher)
     ETG.remote = r => { const x = r.x / TS, z = r.y / TS; if (!ETG.n || !cell(x, z)) { r.etu = 0; return _ea(r.x, r.y); }
-      const a = at(x, z, r.etu || 0); if (a.st) { r.etu = a.sh > a.st.h1 / 2 ? a.st.h1 : 0; return a.sh; }
+      const a = at(x, z, r.etu || 0); if (a.st) { r.etu = a.sh > ((a.st.h0 || 0) + a.st.h1) / 2 ? a.st.h1 : (a.st.h0 || 0); return a.sh; }
       if (r.etu && a.fl) return r.etu; r.etu = 0; return _ea(r.x, r.y); };
     elevAt = function (px, py) {
       if (ETG.n) { const x = px / TS, z = py / TS;
@@ -35995,7 +36006,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
         if (window.ETGQ && ETGQ.length) for (const q of ETGQ.splice(0)) etgHouse(q);
         if (ETG.dirty) etgIndex();
         if (ETG.n && !P.dead) { const a = at(P.x / TS, P.y / TS, ETG.up);
-          if (a.st) ETG.up = a.sh > a.st.h1 / 2 ? a.st.h1 : 0; else if (ETG.up && !a.fl) ETG.up = 0; }
+          if (a.st) ETG.up = a.sh > ((a.st.h0 || 0) + a.st.h1) / 2 ? a.st.h1 : (a.st.h0 || 0); else if (ETG.up && !a.fl) ETG.up = 0; }
         else ETG.up = 0;
         ETG.cur = ETG.n ? elevAt(P.x, P.y) : 0;
         if (typeof save !== "undefined" && save && save.look && (save.look.ht | 0) === 1) { save.look.ht = 0; try { markSave(); } catch (e) { } }   // plus de petite taille
@@ -36161,6 +36172,272 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     return _lp.apply(this, arguments);
   };
   if (window.LOBBY && LOBBY.on && window.CHON) try { lobbyUI(); } catch (e) { }
+})();
+
+</script>
+<script>
+// ---------- v349 : ÉTAGES À DÉBLOQUER (maisons de la Cité impériale) + TOUR-MAISON (module de royaume) ----------
+// save.flr[clé] = nombre de niveaux débloqués au-dessus du rez-de-chaussée (fl = le toit-terrasse, s'il est plat)
+// Chaque niveau débloqué : un escalier (moteur ETG, marches de h0 à h1), un plancher, des murs intérieurs, coffre + sac plus grands.
+(function () {
+  if (typeof THREE === "undefined" || typeof VGB === "undefined" || !window.ETG || typeof save === "undefined") return;
+  const FH = 3.5, SW = 1.05;
+  const FLR = window.FLR = { G: new Map(), D: new Map(), mods: new Map(), built: new Map() };
+  const flrOf = k => { if (!save.flr || typeof save.flr !== "object") save.flr = {}; return save.flr[k] | 0; };
+  const persist = () => { try { saveNow(); } catch (e) { try { markSave(); } catch (e2) { } } };
+  const toastS = m => { try { toast(m); } catch (e) { } };
+  const fmt = n => Math.round(n).toLocaleString("fr-FR");
+  const ov = (a, b, m) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
+  const inside = (a, b) => a[0] >= b[0] - 1e-6 && a[1] >= b[1] - 1e-6 && a[2] <= b[2] + 1e-6 && a[3] <= b[3] + 1e-6;
+  const MD = typeof MEGAPLAN !== "undefined" ? new Map(MEGAPLAN.H.map(h => [h.id, h])) : new Map();
+  const ord = n => n === 1 ? "1er" : n + "e";
+
+  // ---------------- description d'un immeuble ----------------
+  // o : { key, hh: {x0,z0,x1,z1,f} (murs extérieurs), T (épaisseur), G (hauteur du rez-de-chaussée), fl (niveaux), flat (toit-terrasse),
+  //       turret (rect monde sur le toit), roofR, dc (centre de la porte), obs(d) (rects monde du rez-de-chaussée), own (coque dessinée ici), cost(n), sb, bb }
+  function mkDesc(o) {
+    const g = megaHG(Object.assign({}, o.hh)), { W, a0, a1, D, fx } = g, T = o.T;
+    const top = o.G + (o.fl - 1) * FH, hOf = n => n <= 0 ? 0 : n >= o.fl ? top : o.G + (n - 1) * FH;
+    const wr = (u0, u1, v0, v1) => { const p = W(u0, v0), q = W(u1, v1); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; };
+    const d = Object.assign({}, o, { W, a0, a1, D, fx, U0: a0 + T, U1: a1 - T, V0: T, V1: D - T, top, hOf, wr, S: [null], dc: o.dc != null ? o.dc : g.dc });
+    d.IR = wr(d.U0, d.U1, d.V0, d.V1);
+    const nTop = o.flat ? o.fl : o.fl - 1; let obs = o.obs ? o.obs(d) : [];
+    for (let n = 1; n <= nTop; n++) {
+      const rise = hOf(n) - hOf(n - 1), L = Math.max(3.4, Math.min(4.3, rise + 0.1));
+      const s = place(d, L, n === o.fl && o.turret ? obs.concat([o.turret]) : obs, n === o.fl ? o.roofR : d.IR, n === o.fl ? o.turret : null);
+      if (!s) break; s.h0 = hOf(n - 1); s.h1 = hOf(n); d.S[n] = s;
+      obs = [[s.r[0] - 0.9, s.r[1] - 0.9, s.r[2] + 0.9, s.r[3] + 0.9]];   // à l'étage n : l'escalier d'arrivée et son palier
+    }
+    d.nMax = d.S.length - 1; d.flTop = Math.min(d.nMax, o.fl - 1);
+    return d;
+  }
+  // un escalier droit de longueur L contre un mur, qui ne touche aucun obstacle ; palier libre en bas, palier dans l'étage en haut
+  function place(d, L, obs, upR, upW) {
+    const C = [], { U0, U1, V0, V1 } = d;
+    for (const [b0, b1] of [[U0 + 0.05, U0 + 0.05 + SW], [U1 - 0.05 - SW, U1 - 0.05]])
+      for (let v = V0 + 0.15; v + L <= V1 - 0.15 + 1e-6; v += 0.25) { C.push({ L: [b0, b1, v, v + L], along: "v", hi: 1 }); C.push({ L: [b0, b1, v, v + L], along: "v", hi: 0 }); }
+    for (const [b0, b1] of [[V1 - 0.05 - SW, V1 - 0.05], [V0 + 0.05, V0 + 0.05 + SW]])
+      for (let u = U0 + 0.15; u + L <= U1 - 0.15 + 1e-6; u += 0.25) { C.push({ L: [u, u + L, b0, b1], along: "u", hi: 1 }); C.push({ L: [u, u + L, b0, b1], along: "u", hi: 0 }); }
+    for (const c of C) {
+      const [u0, u1, v0, v1] = c.L, r = d.wr(u0, u1, v0, v1); if (obs.some(o => ov(r, o, 0.05))) continue;
+      let lo, up;   // paliers (local) : 1 m au-delà du bas et du haut
+      if (c.along === "v") { lo = c.hi ? [u0, u1, v0 - 1.0, v0] : [u0, u1, v1, v1 + 1.0]; up = c.hi ? [u0, u1, v1, v1 + 1.0] : [u0, u1, v0 - 1.0, v0]; }
+      else { lo = c.hi ? [u0 - 1.0, u0, v0, v1] : [u1, u1 + 1.0, v0, v1]; up = c.hi ? [u1, u1 + 1.0, v0, v1] : [u0 - 1.0, u0, v0, v1]; }
+      const lw = d.wr(...lo), uw = d.wr(...up);
+      if (!inside(lw, d.IR) || obs.some(o => ov(lw, o, 0.05)) || !inside(uw, upR) || (upW && ov(uw, upW, 0.05))) continue;
+      // axe et sens dans le monde
+      const pl = c.along === "v" ? d.W((u0 + u1) / 2, c.hi ? v0 : v1) : d.W(c.hi ? u0 : u1, (v0 + v1) / 2), ph = c.along === "v" ? d.W((u0 + u1) / 2, c.hi ? v1 : v0) : d.W(c.hi ? u1 : u0, (v0 + v1) / 2);
+      const ax = Math.abs(ph[0] - pl[0]) > Math.abs(ph[1] - pl[1]) ? "x" : "z", i = ax === "x" ? 0 : 1;
+      return { L: c.L, along: c.along, hi: c.hi, r, ax, top: ph[i] > pl[i] ? "hi" : "lo" };
+    }
+    return null;
+  }
+
+  // maisons de la Cité impériale : clé "h" + id
+  function descMega(id) {
+    const h = MD.get(id), H = HOUSES[id]; if (!h || !H || (h.fl | 0) < 2) return null;
+    const G = h.st === 2 ? 4.6 : 4.2, T = 0.6, flat = h.st === 1; let turret = null;
+    if (flat && mulberry32(h.sd)() < 0.6) { const w = Math.min(h.x1 - h.x0, h.z1 - h.z0) * 0.45, mx = (h.x0 + h.x1) / 2, mz = (h.z0 + h.z1) / 2; turret = [mx - w / 2 - 0.25, mz - w / 2 - 0.25, mx + w / 2 + 0.25, mz + w / 2 + 0.25]; }
+    if (H.stash0 == null) { H.stash0 = H.stash; }
+    const fc = Math.round(Math.max(5000, H.price * 0.3) / 100) * 100;
+    return mkDesc({ key: "h" + id, city: 1, hh: { x0: h.x0, z0: h.z0, x1: h.x1, z1: h.z1, f: h.f }, T, G, fl: h.fl, flat, turret, roofR: [h.x0 + 0.5, h.z0 + 0.5, h.x1 - 0.5, h.z1 - 0.5],
+      cost: n => n >= h.fl ? Math.round(fc / 200) * 100 : fc, sb: Math.max(10, Math.round(H.stash0 * 0.4)), bb: Math.max(2, Math.round((H.bag || 4) * 0.25)), H,
+      obs: d => {   // meubles du rez-de-chaussée (voir house() dans la Cité) en coordonnées locales u (façade) / v (profondeur)
+        const { U0, U1, V0, V1, a0, a1, D, dc } = d, am = (a0 + a1) / 2, ds = dc > am ? -1 : 1, hs = -ds, bw = 1.45, bl = 2.1, Ls = [];
+        const M = o => ds > 0 ? U1 - o : U0 + o, LM = (o0, o1, v0, v1) => Ls.push([Math.min(M(o0), M(o1)), Math.max(M(o0), M(o1)), v0, v1]);
+        Ls.push([U0, U0 + bw + 0.2, V1 - bl - 0.1, V1]); Ls.push([U0 + bw + 0.1, U0 + bw + 0.8, V1 - 0.65, V1]);   // lit, chevet
+        const dv0 = V0 + 1.0, dv1 = Math.min(V0 + 2.4, V1 - 2.4); if (dv1 - dv0 > 0.8) LM(0, 1.4, dv0 - 0.2, dv1 + 0.2);   // bureau + chaise
+        const tu = Math.min(U1 - 1.6, Math.max(U0 + bw + 1.2, am)), tv = V0 + (V1 - V0) * 0.45; Ls.push([tu - 0.8, tu + 0.8, tv - 1.0, tv + 1.0]);   // table + tabourets
+        Ls.push([a1 - 3.4, a1, D - 3.4, D]);   // coffre + bureau des kits
+        Ls.push([dc - 1.4, dc + 1.4, 0, T + 2.1]); Ls.push([dc + hs * 0.96 - 0.35, dc + hs * 0.96 + 0.35, T, T + 2.0]);   // porte et son battant
+        return Ls.map(q => d.wr(...q)); } });
+  }
+  // tour-maison construite dans un domaine : clé "ld<terrain>:<bâtiment>"
+  function findLd(key) {
+    const m = /^ld(.+):(\d+)$/.exec(key); if (!m) return null;
+    try { for (const Ld of (ldGet().L || [])) if (Ld && String(Ld.id) === m[1] && Array.isArray(Ld.b)) { const b = Ld.b.find(q => String(q[0]) === m[2]); if (b) return { Ld, b }; } } catch (e) { }
+    return null;
+  }
+  function descTower(b, key) {
+    const M = LD_MOD[b[1]]; if (!M || !M.tower) return null;
+    const sp = ldHouseSpec(b), f = { N: 0, S: 1, W: 2, E: 3 }[sp.door.s], hh = { x0: sp.x0 + 1, z0: sp.z0 + 1, x1: sp.x1 - 1, z1: sp.z1 - 1, f };
+    return mkDesc({ key, own: 1, hh, T: 1, G: 4.2, fl: 4, flat: true, turret: null, roofR: [hh.x0 + 0.75, hh.z0 + 0.75, hh.x1 - 0.75, hh.z1 - 0.75], dc: (sp.door.a + sp.door.b) / 2,
+      cost: n => n >= 4 ? 4000 : 8000, sb: 0, bb: 3,
+      obs: d => { const L = [d.wr(d.dc - 1.5, d.dc + 1.5, 0, d.T + 2.2)]; try { const p = ldDeskPos(b); if (p) L.push([p.x - 1.4, p.z - 1.4, p.x + 1.4, p.z + 1.4]); } catch (e) { } return L; } });
+  }
+  FLR.desc = key => {
+    if (!key) return null; if (FLR.D.has(key)) return FLR.D.get(key); let d = null;
+    try { if (/^h\d+$/.test(key)) d = descMega(+key.slice(1)); else { const f = findLd(key); if (f) d = descTower(f.b, key); } } catch (e) { console.warn("étages", e); }
+    if (d && d.nMax < 1) d = null; if (d || key[0] === "h") FLR.D.set(key, d); return d;
+  };
+
+  // ---------------- géométrie ----------------
+  const bx = (g, k, d, u0, u1, v0, v1, y0, y1, o) => { if (u1 - u0 < 0.01 || v1 - v0 < 0.01 || y1 - y0 < 0.005) return; const r = d.wr(u0, u1, v0, v1); g.box(k, r[0], y0, r[1], r[2], y1, r[3], o); };
+  function minus(R, H) {   // rect local R moins le trou H (morceaux)
+    if (!H || H[0] >= R[1] || H[1] <= R[0] || H[2] >= R[3] || H[3] <= R[2]) return [R];
+    const u0 = Math.max(R[0], H[0]), u1 = Math.min(R[1], H[1]);
+    return [[R[0], u0, R[2], R[3]], [u1, R[1], R[2], R[3]], [u0, u1, R[2], Math.max(R[2], H[2])], [u0, u1, Math.min(R[3], H[3]), R[3]]].filter(q => q[1] - q[0] > 0.01 && q[3] - q[2] > 0.01);
+  }
+  const slab = (g, k, d, H, y0, y1, o) => { for (const q of minus([d.U0, d.U1, d.V0, d.V1], H)) bx(g, k, d, q[0], q[1], q[2], q[3], y0, y1, o); };
+  const PANE = [0.62, 0.74, 0.86], OAK = [0.78, 0.62, 0.46];
+  function stairGeo(g, d, s) {
+    const rise = s.h1 - s.h0, n = Math.max(8, Math.round(rise / 0.2)), [u0, u1, v0, v1] = s.L;
+    for (let i = 0; i < n; i++) { const y = s.h0 + rise * (i + 1) / n;
+      if (s.along === "v") { const a = s.hi ? v0 + (v1 - v0) * i / n : v1 - (v1 - v0) * (i + 1) / n, b = a + (v1 - v0) / n; bx(g, "plank", d, u0, u1, a, b, Math.max(s.h0, y - 0.45), y, { col: OAK }); }
+      else { const a = s.hi ? u0 + (u1 - u0) * i / n : u1 - (u1 - u0) * (i + 1) / n, b = a + (u1 - u0) / n; bx(g, "plank", d, a, b, v0, v1, Math.max(s.h0, y - 0.45), y, { col: OAK }); } }
+    // limon côté vide (rampe)
+    const side = s.along === "v" ? (u0 - d.U0 < d.U1 - u1 ? [u1 - 0.06, u1] : [u0, u0 + 0.06]) : (v0 - d.V0 < d.V1 - v1 ? [v1 - 0.06, v1] : [v0, v0 + 0.06]);
+    for (let i = 1; i < 6; i++) { const t = i / 6, y = s.h0 + rise * t;
+      if (s.along === "v") { const v = s.hi ? v0 + (v1 - v0) * t : v1 - (v1 - v0) * t; bx(g, "iron", d, side[0], side[1], v - 0.03, v + 0.03, y, y + 0.95); }
+      else { const u = s.hi ? u0 + (u1 - u0) * t : u1 - (u1 - u0) * t; bx(g, "iron", d, u - 0.03, u + 0.03, side[0], side[1], y, y + 0.95); } }
+  }
+  // fenêtres le long d'un côté : centres (coord. le long du mur)
+  const winsAlong = (A0, A1) => { const len = A1 - A0, n = Math.max(1, Math.floor((len - 1.5) / 2.8)), st = len / n, o = []; for (let i = 0; i < n; i++) { const a = A0 + st * (i + 0.5); if (a - 0.6 > A0 + 0.7 && a + 0.6 < A1 - 0.7) o.push(a); } return o; };
+  // mur percé : le long de u (côté avant/arrière, v0..v1) ou de v (côtés, u0..u1)
+  function wallRun(g, k, d, along, A0, A1, c0, c1, y0, y1, holes, o) {
+    const B = (a, b, ya, yb) => along === "u" ? bx(g, k, d, a, b, c0, c1, ya, yb, o) : bx(g, k, d, c0, c1, a, b, ya, yb, o);
+    const hs = holes.filter(q => q[1] > A0 && q[0] < A1 && q[3] > y0 && q[2] < y1).sort((p, q) => p[0] - q[0]); let a = A0;
+    for (const [h0, h1, ya, yb] of hs) { if (h0 > a) B(a, h0, y0, y1); if (ya > y0) B(h0, h1, y0, ya); if (yb < y1) B(h0, h1, yb, y1); a = Math.max(a, h1); }
+    if (a < A1) B(a, A1, y0, y1);
+  }
+  // un étage débloqué de la Cité : murs intérieurs enduits (fenêtres = vitres), plancher, plafond
+  function cityRoom(g, d, n, k) {
+    const y0 = d.hOf(n), y1 = n + 1 < d.fl ? d.hOf(n + 1) - 0.1 : d.top - 0.1, { U0, U1, V0, V1, a0, a1 } = d, e = 0.05;
+    const step = (a1 - a0) / Math.max(1, Math.floor((a1 - a0 - 1.5) / 2.8)), WN = []; for (let a = a0 + step / 2; a < a1; a += step) if (a - 0.55 > U0 + 0.1 && a + 0.55 < U1 - 0.1) WN.push(a);
+    const holes = WN.map(a => [a - 0.55, a + 0.55, y0 + 0.9, y0 + 2.65]);
+    wallRun(g, "plaster", d, "u", U0, U1, V0, V0 + e, y0, y1, holes, { col: VC.cream }); wallRun(g, "plaster", d, "u", U0, U1, V1 - e, V1, y0, y1, holes, { col: VC.cream });
+    bx(g, "plaster", d, U0, U0 + e, V0, V1, y0, y1, { col: VC.cream }); bx(g, "plaster", d, U1 - e, U1, V0, V1, y0, y1, { col: VC.cream });
+    for (const a of WN) for (const [c0, c1] of [[V0 + 0.01, V0 + 0.03], [V1 - 0.03, V1 - 0.01]]) { bx(g, "cloth", d, a - 0.55, a + 0.55, c0, c1, y0 + 0.9, y0 + 2.65, { col: PANE }); bx(g, "plank", d, a - 0.65, a + 0.65, c0, c1, y0 + 0.82, y0 + 0.9, { col: OAK }); }
+    for (const [c0, c1] of [[V0 + e, V0 + e + 0.03], [V1 - e - 0.03, V1 - e]]) bx(g, "plank", d, U0 + e, U1 - e, c0, c1, y0, y0 + 0.14, { col: OAK });   // plinthes
+  }
+  // coque d'une tour-maison de royaume (murs de pierre de 1 m, fenêtres, porte, créneaux, sol du rez-de-chaussée)
+  function towerShell(g, d) {
+    const { a0, a1, D, T, top, U0, U1, V0, V1, dc } = d, Y = top, K = "ashlar";
+    const fl = d.fl, winH = []; const floorsY = [0]; for (let n = 1; n < fl; n++) floorsY.push(d.hOf(n));
+    const holesFor = (A0, A1, front) => { const H = []; for (const a of winsAlong(A0, A1)) { floorsY.forEach((y, n) => { if (n === 0 && front && Math.abs(a - dc) < 1.9) return; H.push([a - 0.55, a + 0.55, n === 0 ? 1.1 : y + 0.9, n === 0 ? 2.9 : y + 2.65]); }); } if (front) H.push([dc - 1.0, dc + 1.0, 0, 2.7]); return H; };
+    const HF = holesFor(a0, a1, true), HB = holesFor(a0, a1, false), HS = holesFor(T, D - T, false);
+    wallRun(g, K, d, "u", a0, a1, 0, T, 0, Y, HF); wallRun(g, K, d, "u", a0, a1, D - T, D, 0, Y, HB);
+    wallRun(g, K, d, "v", T, D - T, a0, a0 + T, 0, Y, HS); wallRun(g, K, d, "v", T, D - T, a1 - T, a1, 0, Y, HS);
+    for (const q of HF.concat(HB)) if (q[3] - q[2] < 2.5 || q[2] > 0.5) { const isF = HF.includes(q); if (q[2] < 0.5) continue; bx(g, "cloth", d, q[0], q[1], isF ? T * 0.45 : D - T * 0.55, isF ? T * 0.55 : D - T * 0.45, q[2], q[3], { col: PANE }); bx(g, "stone", d, q[0] - 0.1, q[1] + 0.1, isF ? -0.12 : D - 0.02, isF ? 0.02 : D + 0.12, q[2] - 0.12, q[2], { col: VC.grey }); }
+    for (const q of HS) for (const [c0, c1] of [[a0 + T * 0.45, a0 + T * 0.55], [a1 - T * 0.55, a1 - T * 0.45]]) bx(g, "cloth", d, c0, c1, q[0], q[1], q[2], q[3], { col: PANE });
+    bx(g, "stone", d, dc - 1.25, dc + 1.25, -0.15, 0.05, 2.7, 3.05, { col: VC.grey });   // linteau
+    bx(g, "plank", d, U0, U1, V0, V1, 0, 0.08, { col: OAK });   // sol
+    for (const q of [[a0 - 0.15, a1 + 0.15, -0.15, 0], [a0 - 0.15, a1 + 0.15, D, D + 0.15], [a0 - 0.15, a0, 0, D], [a1, a1 + 0.15, 0, D]]) bx(g, "stone", d, q[0], q[1], q[2], q[3], Y - 0.5, Y + 0.05, { col: VC.grey });   // corniche
+    for (const [A0, A1, c0, c1, al] of [[a0, a1, -0.15, 0.45, "u"], [a0, a1, D - 0.45, D + 0.15, "u"], [-0.15 + 0.6, D - 0.6, a0 - 0.15, a0 + 0.45, "v"], [0.45, D - 0.45, a1 - 0.45, a1 + 0.15, "v"]])
+      for (let a = A0 + 0.3; a + 0.9 <= A1 + 0.01; a += 1.8) al === "u" ? bx(g, K, d, a, a + 0.9, c0, c1, Y, Y + 1.1) : bx(g, K, d, c0, c1, a, a + 0.9, Y, Y + 1.1);
+    for (let n = 1; n < fl; n++) bx(g, "stone", d, a0 - 0.1, a1 + 0.1, -0.1, 0.02, d.hOf(n) - 0.25, d.hOf(n) + 0.05, { col: VC.grey });   // cordons de façade
+    // enduit clair à l'intérieur (au-dessus du rez-de-chaussée, les étages ont aussi leurs murs : pierre nue)
+  }
+  // tout ce qui dépend du nombre de niveaux débloqués k
+  function overlay(d, k) {
+    const g = new VGB(), S = d.S, nOpen = Math.min(k, d.nMax);
+    // escaliers débloqués
+    for (let n = 1; n <= nOpen; n++) stairGeo(g, d, S[n]);
+    // planchers / plafonds : le plafond du niveau n-1 = dessous du plancher du niveau n (trou si l'escalier S[n] est débloqué)
+    for (let n = 1; n < d.fl; n++) { const y = d.hOf(n), H = n <= nOpen ? S[n].L : null;
+      if (n <= nOpen) slab(g, "plank", d, H, y - 0.05, y + 0.02, { col: OAK, skip: "b" });
+      if (d.own || n >= 2) slab(g, "plaster", d, H, y - 0.16, y - 0.07, { col: VC.cream, skip: "B" });
+      if (d.own && n <= nOpen) slab(g, "stone", d, H, y - 0.07, y - 0.05, { col: VC.grey, skip: "bB" }); }
+    for (let n = 1; n <= Math.min(nOpen, d.fl - 1); n++) if (d.city) cityRoom(g, d, n, k);
+    // plafond du dernier niveau / toit
+    const roofOpen = d.flat && nOpen >= d.fl, HR = roofOpen ? S[d.fl].L : null;
+    if (d.city && nOpen >= 1) slab(g, "plaster", d, HR, d.top - 0.16, d.top - 0.07, { col: VC.cream, skip: "B" });
+    if (d.own) { slab(g, "plaster", d, HR, d.top - 0.5, d.top - 0.4, { col: VC.cream, skip: "B" });
+      for (const q of minus([d.a0 + d.T - 0.01, d.a1 - d.T + 0.01, d.T - 0.01, d.D - d.T + 0.01], HR)) bx(g, "flag", d, q[0], q[1], q[2], q[3], d.top - 0.4, d.top, { skip: "b" }); }
+    if (roofOpen) { const [u0, u1, v0, v1] = HR;   // trappe : cadre de bois autour de l'ouverture
+      if (d.city) bx(g, "dark", d, u0, u1, v0, v1, d.top + 0.01, d.top + 0.02);
+      for (const q of [[u0 - 0.12, u0, v0 - 0.12, v1 + 0.12], [u1, u1 + 0.12, v0 - 0.12, v1 + 0.12], [u0, u1, v0 - 0.12, v0], [u0, u1, v1, v1 + 0.12]]) bx(g, "plank", d, q[0], q[1], q[2], q[3], d.top, d.top + 0.12, { col: OAK }); }
+    const grp = new THREE.Group(); g.build(grp); grp.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); return grp;
+  }
+  function etgReg(d, k) {
+    for (const key of [...ETG.items.keys()]) if (key.startsWith("mfl:" + d.key + ":")) ETG.items.delete(key);
+    ETG.dirty = true; const nOpen = Math.min(k, d.nMax);
+    for (let n = 1; n <= nOpen; n++) { const s = d.S[n];
+      const it = { k: "mfl:" + d.key + ":" + n, h: s.h1, st: { r: s.r, ax: s.ax, top: s.top, h0: s.h0, h1: s.h1 }, ho: [s.r], fl: [n < d.fl ? d.IR : d.roofR] };
+      if (n >= d.fl && d.turret) it.w = [d.turret]; ETG.add(it); }
+  }
+
+  // ---------------- tours-maisons des domaines : coque au montage du bâtiment ----------------
+  const ldKeyOf = b => { try { for (const Ld of (ldGet().L || [])) if (Ld && Array.isArray(Ld.b) && Ld.b.includes(b)) return "ld" + Ld.id + ":" + b[0]; } catch (e) { } return "ldx:" + b[0]; };
+  FLR.mount = (o, b) => {
+    const key = ldKeyOf(b), d = descTower(b, key); if (!d) return;
+    const g = new VGB(); towerShell(g, d); g.build(o.grp);
+    const mine = (KITS.owned || []).some(t => t.key === key), k = mine ? flrOf(key) : 0, ovl = overlay(d, k); o.grp.add(ovl);
+    FLR.mods.set(key, { o, ovl, k, d }); FLR.D.set(key, d);
+  };
+  function refreshTower(key) {
+    const R = FLR.mods.get(key); if (!R || !R.o.grp || !R.o.grp.parent) return false;
+    const k = flrOf(key); if (R.k === k) return true;
+    R.o.grp.remove(R.ovl); R.ovl.traverse(q => { if (q.geometry) q.geometry.dispose(); });
+    R.ovl = overlay(R.d, k); R.o.grp.add(R.ovl); R.ovl.traverse(q => { q.updateMatrix(); }); R.o.grp.updateMatrixWorld(true); R.k = k; return true;
+  }
+
+  // ---------------- tenue à jour : mes maisons ----------------
+  function sync() {
+    const L = (window.KITS && KITS.owned) || [], mine = new Set();
+    for (const t of L) { const d = FLR.desc(t.key); if (!d) continue; mine.add(t.key); const k = flrOf(t.key);
+      if (FLR.built.get(t.key) === k) continue;
+      if (d.own) { if (!refreshTower(t.key)) continue; }
+      else { const old = FLR.G.get(t.key); if (old) { SC.remove(old); old.traverse(q => { if (q.geometry) q.geometry.dispose(); }); FLR.G.delete(t.key); }
+        if (k > 0) { const grp = overlay(d, k); SC.add(grp); FLR.G.set(t.key, grp); } }
+      etgReg(d, k); FLR.built.set(t.key, k); }
+    for (const [key, grp] of [...FLR.G]) if (!mine.has(key)) { SC.remove(grp); FLR.G.delete(key); FLR.built.delete(key); for (const k2 of [...ETG.items.keys()]) if (k2.startsWith("mfl:" + key + ":")) ETG.items.delete(k2); ETG.dirty = true; }
+    for (const key of [...FLR.built.keys()]) if (!mine.has(key) && !FLR.G.has(key)) { FLR.built.delete(key); for (const k2 of [...ETG.items.keys()]) if (k2.startsWith("mfl:" + key + ":")) ETG.items.delete(k2); ETG.dirty = true; }
+    bonus();
+  }
+  FLR.sync = sync;
+  // coffre et sac : chaque étage débloqué (le toit ne compte pas)
+  const floorsOf = (key, d) => Math.min(flrOf(key), d.fl - 1, d.nMax);
+  function bonus() {
+    for (const k in (save.flr || {})) { const d = FLR.desc(k); if (!d || !d.H) continue; const H = d.H, own = (save.homes && (save.homes[+k.slice(1)] | 0) > 0);
+      H.stash = H.stash0 + (own ? floorsOf(k, d) * d.sb : 0); }
+  }
+  FLR.bag = () => { let n = 0; try { for (const t of (window.KITS && KITS.owned) || []) { const d = FLR.desc(t.key); if (d) n += floorsOf(t.key, d) * d.bb; } } catch (e) { } return n; };
+  { const _hs = window.homeSlots; if (_hs) window.homeSlots = function () { return _hs.apply(this, arguments) + FLR.bag(); }; }
+
+  // ---------------- achat d'un niveau ----------------
+  FLR.buy = key => {
+    const d = FLR.desc(key); if (!d) return; const k = flrOf(key), n = k + 1;
+    if (n > d.nMax) { toastS("🏢 Tous les étages sont déjà débloqués"); return; }
+    const c = d.cost(n); if ((save.gold || 0) < c) { toastS("🪙 Il faut " + fmt(c) + " or"); return; }
+    save.gold -= c; save.flr[key] = n; persist(); FLR.built.delete(key); sync();
+    toastS(n >= d.fl ? "🏰 Escalier vers le toit-terrasse construit (−" + fmt(c) + " or)" : "🏢 " + ord(n) + " étage débloqué : escalier construit, l'étage est à toi (−" + fmt(c) + " or)" + (d.city ? " · coffre +" + d.sb + " · sac +" + d.bb : " · sac +" + d.bb));
+  };
+  FLR.ui = key => {
+    const d = FLR.desc(key); if (!d) return ""; const k = Math.min(flrOf(key), d.nMax), n = k + 1, gold = save.gold || 0, fls = Math.min(d.fl - 1, d.nMax);
+    let h = `<div style="margin-top:10px;padding:7px;border:1px solid #c9a25a;border-radius:8px"><b>🏢 Étages</b> · ${Math.min(k, fls)}/${fls} étage${fls > 1 ? "s" : ""} débloqué${k > 1 ? "s" : ""}${d.flat && d.nMax >= d.fl ? (k >= d.fl ? " · toit-terrasse ✔" : " · toit-terrasse fermé") : ""}`;
+    h += `<div style="font-size:12px;opacity:.85">Chaque étage débloqué : un escalier, une grande pièce vide à meubler (divans, télés, lits)${d.city ? `, coffre +${d.sb}` : ""}, sac +${d.bb} places.</div>`;
+    if (n <= d.nMax) { const c = d.cost(n), lab = n >= d.fl ? "Escalier vers le toit-terrasse" : "Débloquer le " + ord(n) + " étage"; h += `<div class="row"><span>${lab} · ${fmt(c)} or</span><button data-fl="1" ${gold < c ? "disabled" : ""}>Construire</button></div>`; }
+    else h += `<div style="font-size:12px;margin-top:3px">✔ Tous les niveaux sont ouverts.</div>`;
+    return h + `</div>`;
+  };
+
+  // caméra : dans une de mes maisons à étages, elle reste dans la pièce (sinon elle passe derrière le mur)
+  window.CAMCLAMP = dist => {
+    try { const px = P.x / TS, pz = P.y / TS, fx = Math.cos(TPL.yaw), fz = Math.sin(TPL.yaw), ce = Math.cos(TPL.el) || 1;
+      for (const t of (window.KITS && KITS.owned) || []) { const d = FLR.D.get(t.key); if (!d) continue; const R = d.IR, m = 0.3;
+        if (px < R[0] || px > R[2] || pz < R[1] || pz > R[3]) continue;
+        const ex = -fx, ez = -fz; let s = 1e9;
+        if (ex > 1e-6) s = Math.min(s, (R[2] - m - px) / ex); else if (ex < -1e-6) s = Math.min(s, (R[0] + m - px) / ex);
+        if (ez > 1e-6) s = Math.min(s, (R[3] - m - pz) / ez); else if (ez < -1e-6) s = Math.min(s, (R[1] + m - pz) / ez);
+        return Math.min(dist, Math.max(0.9, s / ce)); } } catch (e) { }
+    return dist; };
+  { const _u = update; update = function (dt, now) { _u.apply(this, arguments); try { const t = Date.now(); if (t - (FLR.t || 0) > 1500) { FLR.t = t; sync(); } } catch (e) { if (!FLR.err) { FLR.err = 1; console.warn("étages v349", e); } } }; }
+
+  // ---------------- module de royaume : Tour-maison ----------------
+  try {
+    const TM = { nm: "Tour-maison en pierre de taille (4 niveaux à débloquer, toit-terrasse)", ic: "🏢", w: 14, d: 14, or: 1500, b: 120, p: 650, kind: "house", st: "bourg", door: [6, 9], tower: 1 };
+    const all = Object.assign({}, LD_MOD); for (const k in all) delete LD_MOD[k];
+    for (const k in all) { LD_MOD[k] = all[k]; if (k === "gmanor") LD_MOD.tourm = TM; } if (!LD_MOD.tourm) LD_MOD.tourm = TM;
+  } catch (e) { console.warn("tour-maison", e); }
+})();
+// ---------- v349 : sols de la concession et du garage de karts devant les pavés de la rue (ils disparaissaient de près) ----------
+(function () {
+  const done = new Set();
+  function fix(grp) { if (!grp || done.has(grp)) return; done.add(grp); const bb = new THREE.Box3();
+    grp.traverse(o => { if (!o.isMesh || !o.material) return; bb.setFromObject(o); if (bb.max.y > 0.15 || bb.max.y - bb.min.y > 0.12 || Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) < 1.5) return;
+      for (const m of [].concat(o.material)) { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -30; m.needsUpdate = true; } }); }
+  setInterval(() => { try { if (window.CONCESSION && CONCESSION.G && CONCESSION.G.grp) fix(CONCESSION.G.grp); if (window.GARAGE && GARAGE.G && GARAGE.G.grp) fix(GARAGE.G.grp); } catch (e) { } }, 3000);
 })();
 
 </script>
