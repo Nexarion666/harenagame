@@ -2861,7 +2861,7 @@ function render(now) {
   for (const m of MOBS) animal(m);
   // bêtes apprivoisées des autres joueurs (publiées sur leur entité) puis la mienne
   for (const id in ST.entities.players) {
-    const q = id !== MYID && isLive(id) && parseJSON(ST.entities.players[id].pet, null);
+    const q = id !== MYID && plSeen(id) && parseJSON(ST.entities.players[id].pet, null);
     if (!q) { delete petView[id]; continue; }
     const v = petView[id] || (petView[id] = { x: q.x, y: q.y }); v.x += (q.x - v.x) * 0.25; v.y += (q.y - v.y) * 0.25;
     drawPet(q.t, q.l, v.x, v.y, q.d, q.s ? now - 100 : 0, q.h, q.m, ST.entities.players[id].n || "Joueur");
@@ -2883,7 +2883,7 @@ function render(now) {
   // autres joueurs (📿 = collier du n°1 de l'arène)
   const top = arenaTop();
   for (const id in rp) {
-    const r = rp[id], p = pl[id] || {}; if (!isLive(id) || (r.f & 260)) continue;
+    const r = rp[id], p = pl[id] || {}; if (!plSeen(id) || (r.f & 260)) continue;
     const mate = myGrp && grpOf(id) === myGrp;
     humanoid(r.x, r.y, r.d || 0, p.c || "#aaa", { block: r.f & 1, swing: r.f & 2, swingT: now - 100, mh: p.mh, hp: p.hp, name: (mate ? "👥 " : "") + (top && p.pid === top.p ? "📿 " : "") + (p.n || "Joueur") + " niv " + (p.lv || 1), nameCol: mate ? "#8dff9a" : undefined, crown: th.sid === id });
   }
@@ -4181,14 +4181,17 @@ function render3dMain(now) {
   if (DGI.on) for (const m of DGI.mobs) { if (m.h <= 0) continue; if ((DGK === "k" || DGK === "x") && Math.abs(m.x - P.x) + Math.abs(m.y - P.y) > 52 * TS) continue; const T = MOBT[m.t], e = (ANIMV = m, ent("dg" + m.id, () => mkMob(m.t, m.i), m.x, m.y, m.dir, T.r * (m.boss ? 1.25 : mobVar(T, m.i)), now - m.swing < 220)); tags.push([m.x, m.y, e, (m.boss ? "👑 " : "") + T.n + " niv " + m.l, T.nc || "#ffe2b8", (m.tg === MYID || m.h < m.mh) ? m.h / m.mh : undefined]); }
   for (let i = CORPSES.length - 1; i >= 0; i--) { const c = CORPSES[i]; if (c.player ? !P.dead : Date.now() > c.until) { CORPSES.splice(i, 1); continue; } ANIMV = c; const ce = ent("corpse" + c.id, c.make, c.x, c.y, c.dir, c.r); if (c.y0) ce.g.position.y = c.y0; }   // v176 : c.y0 = hauteur du sol (sable des arènes)
   if (PET && !PET.ko && save.pet) { const t = save.pet.t, e = ent("pet" + t, () => mkMob(t, save.pet.seed), PET.x, PET.y, PET.dir, MOBT[t].r * 0.8 * mobVar(MOBT[t], save.pet.seed), now - PET.swing < 220); tags.push([PET.x, PET.y, e, "Familier", "#b8ffb0", PET.hp / petStats().hp]); }
-  for (const id in pl) { const q = id !== MYID && isLive(id) && parseJSON(pl[id].pet, null); if (!q) continue; const e = ent("pet:" + id + q.t, () => mkMob(q.t), q.x, q.y, q.d, MOBT[q.t].r * 0.8, q.s); tags.push([q.x, q.y, e, "Familier de " + (pl[id].n || "?"), "#b8ffb0", q.h / q.m]); }
+  for (const id in pl) { const q = id !== MYID && plSeen(id) && parseJSON(pl[id].pet, null); if (!q) continue; const e = ent("pet:" + id + q.t, () => mkMob(q.t), q.x, q.y, q.d, MOBT[q.t].r * 0.8, q.s); tags.push([q.x, q.y, e, "Familier de " + (pl[id].n || "?"), "#b8ffb0", q.h / q.m]); }
   if (fight && fight.boss != null) { const g = fight.g, e = (ANIMV = g, ent("fight", () => mkMob(fight.boss), g.x, g.y, g.dir, MOBT[fight.boss].r, now - g.swingAt < 220)); tags.push([g.x, g.y, e, MOBT[fight.boss].n + " niv " + fight.lvl, "#ff9a5a", g.hp / g.mh]); }
   else if (fight) { const g = fight.g, e = (ANIMV = g, ent("fight" + (fight.sk3 || "") + (fight.socK || ""), fight.mk || (() => window.CHON ? char3(Object.assign({}, LOOKS.glad, { oc: new THREE.Color(fight.col).getHex(), sk: fight.sk3 })) : human3(fight.col, "#7d4a24")), g.x, g.y, g.dir, 14, now - g.swingAt < 220)); tags.push([g.x, g.y, e, fight.name + " niv " + fight.lvl, "#ffb08a", g.hp / g.mh]); }
   if (!fight && VICT && Date.now() < VICT.until) { const f = VICT.f, g = f.g;   // le vainqueur fait son mouvement de victoire avant de disparaître
     if (f.boss != null) { const e = (ANIMV = g, ent("fight", () => mkMob(f.boss), g.x, g.y, g.dir, MOBT[f.boss].r, false)); tags.push([g.x, g.y, e, MOBT[f.boss].n + " niv " + f.lvl, "#ff9a5a", g.hp / g.mh]); }
     else { const e = (ANIMV = g, ent("fight" + (f.sk3 || "") + (f.socK || ""), f.mk || (() => window.CHON ? char3(Object.assign({}, LOOKS.glad, { oc: new THREE.Color(f.col).getHex(), sk: f.sk3 })) : human3(f.col, "#7d4a24")), g.x, g.y, g.dir, 14, false)); tags.push([g.x, g.y, e, f.name + " niv " + f.lvl, "#ffb08a", g.hp / g.mh]); } }
   const top = arenaTop();
-  for (const id in rp) { const r = rp[id], p = pl[id] || {}; if (!isLive(id) || (r.f & 260)) continue; const mate = myGrp && grpOf(id) === myGrp;
+  for (const id in pl) { if (id === MYID || !pl[id].gl || !plSeen(id)) continue; const g = parseJSON(pl[id].gl, null); if (!g || !isFinite(g.x)) continue; const vs = " (vs " + (pl[id].n || "?") + ")";   // v343 : adversaires des autres joueurs dans l'arène
+    if (g.t >= 0 && MOBT[g.t]) { const e = ent("glr:" + id + ":" + g.t, () => mkMob(g.t), g.x, g.y, g.d || 0, MOBT[g.t].r, !!g.s); tags.push([g.x, g.y, e, MOBT[g.t].n + " niv " + g.l + vs, "#ff9a5a", g.m ? g.h / g.m : undefined]); }
+    else { const e = ent("glr:" + id, () => window.CHON ? char3(LOOKS.glad) : human3(MOBT[T_GLAD].col, "#7d4a24"), g.x, g.y, g.d || 0, 14, !!g.s); tags.push([g.x, g.y, e, (g.n || "Gladiateur") + " niv " + g.l + vs, "#ffb08a", g.m ? g.h / g.m : undefined]); } }
+  for (const id in rp) { const r = rp[id], p = pl[id] || {}; if (!plSeen(id) || (r.f & 260)) continue; const mate = myGrp && grpOf(id) === myGrp;
     const pq = parseJSON(p.pet, null), rid = pq && pq.r; RUNV = !!(r.f & 512); const e = ent("pl:" + id + (p.lk || ""), () => window.CHON ? char3(lookFromStr(p.lk) || npcLook(p.n, p.c)) : human3(p.c || "#aaa"), r.x, r.y, r.d || 0, 11, r.f & 2, rid, r.f & 1); r.el = (r.el || 0) + ((window.ETG && ETG.remote ? ETG.remote(r) : elevAt(r.x, r.y)) - (r.el || 0)) * 0.25; e.g.position.y = r.el + (rid ? sadH(pq.t) - (e.g.char ? 0.78 : 0) : 0); tags.push([r.x, r.y, e, (mate ? "👥 " : "") + (top && p.pid === top.p ? "📿 " : "") + (p.n || "Joueur") + " niv " + (p.lv || 1), mate ? "#9dff9d" : "#fff", p.hp / p.mh]); }
   if (!P.dead) { RUNV = !!P.running; const mnt = MOUNT.on && save.pet, e = ent("me" + (window.CHON ? lookKey(myLook()) : ""), () => window.CHON ? char3(myLook()) : human3(myColor(), "#3355ff"), P.x, P.y, P.dir + (window.CHON ? 0 : spinAng(now)), 11, now - P.swingAt < 200, mnt || (typeof GCART !== "undefined" && GCART.on) || kartSeat(), P.blocking); e.g.position.y = P.elev + (mnt ? sadH(save.pet.t) - (e.g.char ? 0.78 : 0) : 0);  if ((mnt || kartSeat()) && e.g.legL) { e.g.legL.rotation.x = -1.2; e.g.legR.rotation.x = -1.2; } e.g.visible = !FPV.on; if (P.invis !== ghostOn) ghostMe(P.invis); /* v181 : plus de nom ni de barre de vie bleue au-dessus de ta propre tête */ }
   const labs = [], near = (x, y, d) => Math.abs(x - P.x) < d * TS && Math.abs(y - P.y) < d * TS;
@@ -8436,7 +8439,7 @@ boot();
   }
   function people() {
     const out = [{ id: MYID, kind: "me", x: P.x / TS, y: P.y / TS, n: (typeof save !== "undefined" && save.name) || "Toi", dir: P.dir }];
-    try { for (const id of groupMates()) { const r = rp[id]; if (r && isFinite(r.x)) out.push({ id, kind: "mate", x: r.x / TS, y: r.y / TS, n: pName(id) }); } } catch (e) { }
+    try { for (const id of (myGrp ? Object.keys(ST.entities.players).filter(i => i !== MYID && grpOf(i) === myGrp && plSeen(i)) : [])) { const r = rp[id]; if (r && isFinite(r.x)) out.push({ id, kind: "mate", x: r.x / TS, y: r.y / TS, n: pName(id) }); } } catch (e) { }
     return out;
   }
 
@@ -18450,7 +18453,7 @@ window.MG_TEX = {"coast_sand_01_diff":"data:image/jpeg;base64,674d063c28381abf
     if ((window.GG && GG.on) || (typeof BB !== "undefined" && BB.on)) { toast("⛳ Termine d'abord ta partie en cours"); return; }
     if ((save.gold || 0) < cost) { toast("💰 Il faut " + cost + " or"); return; }
     save.gold -= cost; if (typeof intent === "function") intent("tax", { l: "cm", a: f.prix });
-    MPT.fmt = SEL.fmt; MPT.bet = SEL.bet ? { s: SEL.bet, T: SEL.T, o: odds(f, SEL.T) } : null; MPT.card = []; MPT.on = true;
+    MPT.fmt = SEL.fmt; MPT.bet = SEL.bet ? { s: SEL.bet, T: SEL.T, o: odds(f, SEL.T) } : null; MPT.card = []; MPT.on = true; try { GSW.gauge = true; gswApplyAn(); } catch (e) { }
     toast("⛳ Mini-putt " + f.n + " : −" + f.prix + " or → trésor de la Cité Impériale" + (MPT.bet ? " · pari " + MPT.bet.s + " or (moins de " + MPT.bet.T + " coups, × " + MPT.bet.o + ")" : ""));
     if (typeof markSave === "function") markSave(); desk.style.display = "none"; holeStart(f.a);
   }
@@ -23547,7 +23550,7 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
       if (typeof save === "undefined" || !save || !save.pid || (window.LOBBY && LOBBY.on)) return;
       save.gold = (save.gold || 0) + 10000; localStorage.setItem(RK, String(Date.now())); clearInterval(iv);
       try { if (typeof saveNow === "function") saveNow(); else if (typeof markSave === "function") markSave(); } catch (e) { }
-      toast("💰 Remboursement : +10 000 or (course perdue à cause du bug de la marche arrière du kart)"); } catch (e) { } }, 2000); }
+      toast("💰 Bourse de départ : +10 000 or (seulement pour ton tout premier personnage)"); } catch (e) { } }, 2000); }
   // ===================== v313 : KARTS PERSONNALISÉS (joueurs + pilotes célèbres) =====================
   // Une « livrée » = { c : couleur de la carrosserie, a : couleur des accents (châssis, bandes, textes), n : numéro }.
   // Chaque pilote célèbre a SON kart (toujours le même) ; le joueur qui possède un kart (garage) le retrouve sur la grille et aux essais.
@@ -23998,18 +24001,106 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
     UI.querySelectorAll("select[data-loc]").forEach(s => s.onchange = () => setLoc(FURN.uiKey, s.dataset.loc, s.value));
     UI.querySelector("#furnClose").onclick = () => { UI.style.display = "none"; FURN.uiKey = null; };
   }
-  btn.onclick = () => { if (!FURN.near) return; FURN.uiKey = FURN.near; furnDraw(); };
+  btn.onclick = () => { if (!FURN.near) return; FURN.xKey = null; FURN.uiKey = FURN.near; furnDraw(); };
+
+  // ---------- v343 : DIVANS ET FAUTEUILS EN PLUS (plusieurs par maison, posés là où tu te tiens) ----------
+  // save.furn[clé].ext = [{ t, x, z, a, y }] ; sièges dans FURN.extSeats (aussi pour les amis PNJ, voir HWAIT) ; publiés aux autres joueurs (champ hx)
+  const XS = { arm: { n: "Fauteuil", p: 1200, s: 1 }, s2: { n: "Divan 2 places", p: 2500, s: 2 }, s3: { n: "Divan 3 places", p: 4000, s: 3 } }, XMAX = 12;
+  const xsOf = key => { const F = furnOf(key); return Array.isArray(F.ext) ? F.ext : (F.ext = []); };
+  function armModel() {
+    if (!MT) mats(); if (!MT.arm) MT.arm = new THREE.MeshLambertMaterial({ color: 0x3e5a2a });
+    const a = MT.arm, G = new THREE.Group();
+    box(G, a, 0.95, 0.42, 0.85, 0, 0.21, 0); box(G, a, 0.95, 0.65, 0.2, 0, 0.62, -0.33);
+    box(G, a, 0.16, 0.34, 0.85, -0.4, 0.55, 0); box(G, a, 0.16, 0.34, 0.85, 0.4, 0.55, 0);
+    return G;
+  }
+  const xModel = t => t === "arm" ? armModel() : sofaModel(XS[t] ? XS[t].s : 2);
+  function xSeats(o) {
+    const S = XS[o.t] || XS.s2, ca = Math.cos(o.a), sa = Math.sin(o.a), out = [];
+    for (let i = 0; i < S.s; i++) { const off = (i - (S.s - 1) / 2) * 1.1; out.push({ x: o.x + off * ca, z: o.z - off * sa, fx: sa, fz: ca, dir: Math.atan2(ca, sa) }); }
+    return out;
+  }
+  FURN.extSeats = []; FURN.remSeats = [];
+  const RX = new Map();   // autres joueurs : id → { v, keys }
+  function xAdd(k, o, y) { const G = xModel(o.t); G.position.set(o.x, y, o.z); G.rotation.y = o.a; G.traverse(q => { if (q.isMesh) q.frustumCulled = false; }); SC.add(G); FURN.groups.set(k, G); }
+  function placeExt(key) {
+    for (const [k, g] of [...FURN.groups]) if (k.startsWith(key + ":x")) { SC.remove(g); FURN.groups.delete(k); }
+    const t = FURN.owned.find(o => o.key === key); if (!t) return;
+    xsOf(key).forEach((o, i) => xAdd(key + ":x" + i, o, o.y != null ? o.y : t.y));
+    xRefresh();
+  }
+  function xRefresh() {
+    const L = []; for (const t of FURN.owned) for (const o of xsOf(t.key)) for (const s of xSeats(o)) L.push(Object.assign({ key: t.key, ext: 1 }, s));
+    FURN.extSeats = L; try { if (window.HWAIT) HWAIT.spots.clear(); } catch (e) { }
+  }
+  const xHere = () => ({ x: +(P.x / TS).toFixed(2), z: +(P.y / TS).toFixed(2), a: +(Math.PI / 2 - P.dir).toFixed(3), y: (P.elev || 0) > 0.3 ? +P.elev.toFixed(2) : null });
+  function xBuy(key, t) {
+    const L = XS[t], A = xsOf(key); if (!L) return;
+    if (A.length >= XMAX) { toastS("🪑 Maximum " + XMAX + " sièges en plus par maison"); return; }
+    if ((save.gold || 0) < L.p) { toastS("🪙 Il faut " + L.p.toLocaleString("fr-FR") + " or (" + L.n + ")"); return; }
+    save.gold -= L.p; A.push(Object.assign({ t }, xHere())); persist(); placeExt(key); xPub(true);
+    toastS("🛋️ " + L.n + " posé là où tu es (" + L.p.toLocaleString("fr-FR") + " or)"); xDraw();
+  }
+  function xMove(key, i) { const A = xsOf(key); if (!A[i]) return; Object.assign(A[i], xHere()); persist(); placeExt(key); xPub(true); toastS("🛋️ " + XS[A[i].t].n + " déplacé ici"); xDraw(); }
+  function xSell(key, i) { const A = xsOf(key); if (!A[i]) return; const L = XS[A[i].t], g = Math.floor(L.p / 2); A.splice(i, 1); save.gold = (save.gold || 0) + g; persist(); placeExt(key); xPub(true); toastS("🪙 " + L.n + " vendu : +" + g.toLocaleString("fr-FR") + " or"); xDraw(); }
+  // les autres joueurs voient tes sièges en plus et peuvent s'y asseoir
+  let xPubAt = 0;
+  function xPub(force) {
+    if (!force && Date.now() - xPubAt < 3000) return; xPubAt = Date.now();
+    const out = []; for (const t of FURN.owned) for (const o of xsOf(t.key)) if (out.length < 40) out.push([o.t, o.x, o.z, o.a, +(o.y != null ? o.y : t.y || 0).toFixed(2)]);
+    try { if (typeof pubField === "function") pubField("hx", out.length ? JSON.stringify(out) : ""); } catch (e) { }
+  }
+  let xRemAt = 0;
+  function xRemote() {
+    if (Date.now() - xRemAt < 2000) return; xRemAt = Date.now();
+    let PL = {}; try { PL = ST.entities.players || {}; } catch (e) { }
+    const L = [];
+    for (const [id, R] of [...RX]) if (!PL[id] || id === MYID || PL[id].hx !== R.v) { for (const k of R.keys) { const g = FURN.groups.get(k); if (g) { SC.remove(g); FURN.groups.delete(k); } } RX.delete(id); }
+    for (const id in PL) { if (id === MYID || !PL[id].hx) continue; let A = null; try { A = JSON.parse(PL[id].hx); } catch (e) { } if (!Array.isArray(A)) continue;
+      let R = RX.get(id);
+      if (!R) { R = { v: PL[id].hx, keys: [], seats: [] }; A.slice(0, 40).forEach((q, i) => { if (!XS[q[0]] || !isFinite(q[1]) || !isFinite(q[2])) return; const o = { t: q[0], x: +q[1], z: +q[2], a: +q[3] || 0 }, k = "rx:" + id + ":" + i; xAdd(k, o, +q[4] || 0); R.keys.push(k); for (const s of xSeats(o)) R.seats.push(Object.assign({ key: "rx:" + id, ext: 1, y: +q[4] || 0 }, s)); }); RX.set(id, R); }
+      L.push(...R.seats); }
+    FURN.remSeats = L;
+  }
+  const homeIn = (t, px, pz) => { const R = roomOf(t.key); return R ? px > R.x0 - 0.3 && px < R.x1 + 0.3 && pz > R.z0 - 0.3 && pz < R.z1 + 0.3 : Math.hypot(t.x - px, t.z - pz) < 9; };
+  function xTick(px, pz, L) {
+    let best = null, bd = 1.0, xn = null, xd = 1e9;
+    for (const t of L) { const A = xsOf(t.key); if (A.length && !FURN.groups.has(t.key + ":x" + (A.length - 1))) placeExt(t.key);
+      const d = Math.hypot(t.x - px, t.z - pz); if (d < 16 && d < xd && homeIn(t, px, pz)) { xd = d; xn = t.key; } }
+    xPub(false); xRemote();
+    for (const s of FURN.extSeats.concat(FURN.remSeats)) { const d = Math.hypot(s.x - px, s.z - pz); if (d < bd) { bd = d; best = s; } }
+    FURN.xNear = xn; xbtn.style.display = xn && !FURN.sitK ? "block" : "none";
+    if (FURN.xKey && FURN.xKey !== xn) { UI.style.display = "none"; FURN.xKey = null; }
+    return best;
+  }
+  const xbtn = document.createElement("button"); xbtn.id = "furnBtn2"; xbtn.textContent = "🪑 Divans et fauteuils";
+  xbtn.style.cssText = "position:fixed;left:14px;bottom:156px;z-index:47;padding:9px 14px;border-radius:10px;border:1px solid #c9a25a;background:#3a2a18;color:#ffd94a;font:800 14px system-ui;cursor:pointer;display:none";
+  document.body.appendChild(xbtn);
+  function xDraw() {
+    const key = FURN.xKey; if (!key) return; const A = xsOf(key), gold = save.gold || 0;
+    let h = `<h3>🛋️ Divans et fauteuils en plus</h3><div style="font-size:12px;opacity:.85">Or : ${gold.toLocaleString("fr-FR")} · ${A.length}/${XMAX} sièges · Le siège est posé <b>là où tu te tiens</b>, tourné vers où tu regardes. Tes amis PNJ et les autres joueurs peuvent s'y asseoir (E).</div>`;
+    for (const k in XS) { const L = XS[k]; h += `<div class="row"><span>${L.n} · ${L.s} place${L.s > 1 ? "s" : ""} · ${L.p.toLocaleString("fr-FR")} or</span><button data-xb="${k}" ${A.length >= XMAX || gold < L.p ? "disabled" : ""}>Acheter ici</button></div>`; }
+    if (A.length) h += `<div style="margin-top:8px"><b>Tes sièges</b></div>` + A.map((o, i) => `<div class="row"><span>${i + 1}. ${(XS[o.t] || XS.s2).n}</span><span><button class="g" data-xm="${i}">Déplacer ici</button> <button class="g" data-xd="${i}">Vendre (½)</button></span></div>`).join("");
+    h += `<div style="margin-top:8px;text-align:right"><button class="g" id="xClose">Fermer</button></div>`;
+    UI.innerHTML = h; UI.style.display = "block";
+    UI.querySelectorAll("[data-xb]").forEach(b => b.onclick = () => xBuy(FURN.xKey, b.dataset.xb));
+    UI.querySelectorAll("[data-xm]").forEach(b => b.onclick = () => xMove(FURN.xKey, +b.dataset.xm));
+    UI.querySelectorAll("[data-xd]").forEach(b => b.onclick = () => xSell(FURN.xKey, +b.dataset.xd));
+    UI.querySelector("#xClose").onclick = () => { UI.style.display = "none"; FURN.xKey = null; };
+  }
+  xbtn.onclick = () => { if (!FURN.xNear) return; FURN.uiKey = null; FURN.xKey = FURN.xNear; xDraw(); };
+  FURN.xTest = { xBuy, xMove, xSell, xDraw, xRemote, xPub, XS };
 
   // ---------- s'asseoir ----------
   const meEnt = () => { for (const [k, e] of ENT) if (String(k).startsWith("me")) return e; return null; };   // le corps du joueur (clé « me… »)
   function sitDown() {
     const s = FURN.seat; if (!s) return;
-    FURN.sitK = s.key; P.x = s.x * TS; P.y = s.z * TS; P.dir = s.dir; P.vx = 0; P.vy = 0;
+    FURN.sitK = s.key; FURN.sitP = s.ext ? { x: s.x, z: s.z } : null; P.x = s.x * TS; P.y = s.z * TS; P.dir = s.dir; P.vx = 0; P.vy = 0;
     try { const e = meEnt(); if (e && e.g && ANM.Sit_Talk) e.g.an = { n: "Sit_Talk", at: Date.now(), r: 1, hold: 1 }; } catch (er) { }
     toastS("🪑 Tu es assis. Bouge pour te relever.");
   }
   function standUp() {
-    FURN.sitK = null; try { const e = meEnt(); if (e && e.g) e.g.an = null; } catch (er) { }
+    FURN.sitK = null; FURN.sitP = null; try { const e = meEnt(); if (e && e.g) e.g.an = null; } catch (er) { }
     remoteClose();
     toastS("🧍 Tu te relèves.");
   }
@@ -24031,10 +24122,11 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
       const SX = TV_S.get(t.key); if (F.tv && SX && dtv < 30 && performance.now() - SX.seen < 600 && window.watchAt) { const g = chTarget(chOf(t.key), SX); if (g) watchAt("tv:" + t.key, g[0], g[1]); }
       if (F.sofa) { const sp = seatOf(t, t.key); if (Math.hypot(sp.x - px, sp.z - pz) < 1.3) seat = { key: t.key, x: sp.x, z: sp.z, dir: sp.dir }; }
     }
+    { const xs = xTick(px, pz, L); if (!seat && xs) seat = { key: xs.key, x: xs.x, z: xs.z, dir: xs.dir, ext: 1 }; }
     FURN.near = near; FURN.seat = seat; FURN.tvNear = tvN; FURN.tvKey = tvK;
     if (FURN.sitK) { // assis : on reste sur le canapé, on se relève si on bouge
-      const s = FURN.owned.find(t => t.key === FURN.sitK);
-      if (!s || P.moving || moveKeyDown()) standUp(); else { const sp = seatOf(s, s.key); P.x = sp.x * TS; P.y = sp.z * TS; P.vx = 0; P.vy = 0; }
+      const s = FURN.sitP ? { key: FURN.sitK } : FURN.owned.find(t => t.key === FURN.sitK);
+      if (!s || P.moving || moveKeyDown()) standUp(); else { const sp = FURN.sitP || seatOf(s, s.key); P.x = sp.x * TS; P.y = sp.z * TS; P.vx = 0; P.vy = 0; }
     }
     btn.style.display = near && !FURN.sitK ? "block" : "none";
     if (!near && FURN.uiKey) { UI.style.display = "none"; FURN.uiKey = null; }
@@ -35749,6 +35841,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
         if (f[0] === "lectus" || f[0] === "lectus2") { const ax = f[3] == null ? 0 : (f[3] < 2 ? 0 : Math.PI / 2), ux = Math.cos(ax), uz = -Math.sin(ax); S.bed.push({ x: f[1], z: f[2], y: 0.71, hx: f[3] % 2 ? ux : -ux, hz: f[3] % 2 ? uz : -uz, k: "bed", L: f[0] === "lectus" ? 2.3 : 2.0 }); }
         else if (f[0] === "table") { S.seat.push({ x: f[1], z: f[2] + 0.95, y: 0, fx: 0, fz: -1, k: "seat", needStool: 1 }); S.seat.push({ x: f[1], z: f[2] - 0.95, y: 0, fx: 0, fz: 1, k: "seat", needStool: 1 }); } } } catch (e) { }
     try { for (const [k, g] of FURN.groups) if (k.endsWith(":sofa") && inR(g.position.x, g.position.z)) S.sofa.push({ x: g.position.x, z: g.position.z, y: 0, fx: Math.sin(g.rotation.y), fz: Math.cos(g.rotation.y), k: "sofa" }); } catch (e) { }
+    try { for (const q of FURN.extSeats || []) if (inR(q.x, q.z)) S.sofa.push({ x: q.x, z: q.z, y: 0, fx: q.fx, fz: q.fz, k: "sofa" }); } catch (e) { }
     HW.spots.set(hid, S); return S; }
   const free3 = (x, z, r) => { try { return !blocked(x * TS, z * TS, r * TS); } catch (e) { return true; } };
   function placeFor(G, w, d, avoid) {   // une place libre le long d'un mur intérieur (rectangle w × d)
@@ -36011,6 +36104,45 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
           "<br><small>Grille de " + gs + " m · Tourne-toi pour viser · R : pivoter" + (M.fb === "stair" ? " (🔻 = le bas de l'escalier)" : "") + " · E, clic ou Entrée : poser (tu peux enchaîner) · Échap : terminer" +
           (M.fb === "wall" || M.fb === "floor" ? "<br>Pour construire à l'étage : pose un escalier et un plafond, monte, puis rouvre le menu (Z)" : "") + "</small>";
       } catch (e) { if (!ETG.berr) { ETG.berr = 1; console.warn("construction libre (mode)", e); } } }; }
+})();
+
+</script>
+<script>
+"use strict";
+// v343 : joueurs toujours visibles (même AFK / onglet en arrière-plan), nom obligatoire au lobby (champ sélectionnable / effaçable).
+// plSeen(id) : affichage seulement (corps, familiers, gladiateurs adverses, carte du monde). isLive reste pour l'hôte et la logique de jeu.
+const AKS = {};
+function plSeen(id) {
+  if (id === MYID) return true;
+  const p = ST.entities.players[id]; if (!p) return false;
+  if (isLive(id)) { AKS[id] = { v: p.ak, t: Date.now() }; return true; }
+  const a = AKS[id];
+  if (!a || a.v !== p.ak) { AKS[id] = { v: p.ak, t: Date.now() }; return p.ak != null || !!seen[id]; }
+  return Date.now() - a.t < 180000;   // le signal « ak » part toutes les 20 s, même onglet caché (≥ 1 fois/min)
+}
+setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now() / 1000)); } catch (e) { } }, 20000);
+
+// ----- lobby : le nom se sélectionne et s'efface, et il faut en choisir un -----
+(function () {
+  if (typeof lobbyUI !== "function" || typeof lobbyPlay !== "function") return;
+  const css = document.createElement("style");
+  css.textContent = "#lbName{user-select:text!important;-webkit-user-select:text!important;cursor:text}#lbName.need{border-color:#ff5b5b!important;box-shadow:0 0 0 2px #ff5b5b}";
+  document.head.appendChild(css);
+  const isDef = n => !n || /^Aventurier\d*$/.test(String(n).trim());
+  const _lui = lobbyUI;
+  lobbyUI = function () {
+    _lui.apply(this, arguments);
+    const i = document.getElementById("lbName"); if (!i) return;
+    if (isDef(save.name)) { i.value = ""; i.placeholder = "Écris le nom de ton personnage"; }
+    i.addEventListener("focus", () => setTimeout(() => { try { i.select(); } catch (e) { } }, 0));
+  };
+  const _lp = lobbyPlay;
+  lobbyPlay = function () {
+    const i = document.getElementById("lbName"), v = i ? i.value.trim() : "";
+    if (i && (v.length < 2 || isDef(v))) { i.classList.add("need"); i.focus(); try { toast("✍️ Choisis d'abord un nom pour ton personnage (2 lettres minimum)"); } catch (e) { } return; }
+    return _lp.apply(this, arguments);
+  };
+  if (window.LOBBY && LOBBY.on && window.CHON) try { lobbyUI(); } catch (e) { }
 })();
 
 </script>
