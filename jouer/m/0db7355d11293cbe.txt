@@ -30147,7 +30147,8 @@ window.MX_TEX = {"black_walnut_veneer_01_diff": "data:image/jpeg;base64,19a62ec
     }
     // ================= 1er : CASINO PRIVÉ
     { const y = FL[1];
-      b.floor("mxCarp", 7, 13, 47, 39, y); b.floor("mxMarF", 6.5, 12.5, 47.5, 13, y); b.floor("mxMarF", 6.5, 39, 47.5, 39.5, y); b.floor("mxMarF", 6.5, 13, 7, 39, y); b.floor("mxMarF", 47, 13, 47.5, 39, y);
+      for (const r of [[7, 13, 47, STR[1] - 0.2], [7, STR[3], 47, 39], [7, STR[1] - 0.2, STR[0] - 0.2, STR[3]], [STR[2] + 0.2, STR[1] - 0.2, 47, STR[3]]]) b.floor("mxCarp", r[0], r[1], r[2], r[3], y);   // v345 : pas de tapis sur la trémie de l'escalier
+      b.floor("mxMarF", 6.5, 12.5, 47.5, 13, y); b.floor("mxMarF", 6.5, 39, 47.5, 39.5, y); b.floor("mxMarF", 6.5, 13, 7, 39, y); b.floor("mxMarF", 47, 13, 47.5, 39, y);
       // escalier : garde-corps de la trémie
       for (const [a, c, d, e] of [[STR[0] - 0.2, STR[1] - 0.2, STR[2] + 0.2, STR[1]], [STR[0] - 0.2, STR[1], STR[0], STR[3]], [STR[2], STR[1], STR[2] + 0.2, STR[3]]]) { b.box("mxMarW", a, y, c, d, y + 0.25, e); b.box("mxGold", a, y + 1.0, c, d, y + 1.1, e); g.quad("mxGlass", X0 + a, y + 0.25, Z0 + (c + e) / 2, d - a, 0, 0, 0, 0.75, 0, 0, 0, 1); g.quad("mxGlass", X0 + (a + d) / 2, y + 0.25, Z0 + c, 0, 0, e - c, 0, 0.75, 0, 1, 0, 0); }
       // bar privé
@@ -35695,6 +35696,11 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   function adrGeo(id) {   // v344 : manoirs : l'adresse se lit au portail (bord du terrain), pas à la porte du manoir
     try { const I = window.LX && (LX.imp || []).find(q => q.hid === id); if (I && I.M && I.M.gate) { const M = I.M, gu = (M.gate[0] + M.gate[1]) / 2, d = I.wld(gu, 0), o = I.wld(gu, -1), nx = Math.round(o[0] - d[0]), nz = Math.round(o[1] - d[1]);
         return { x0: I.x0, x1: I.x1, z0: I.z0, z1: I.z1, cx: I.cx, cz: I.cz, dx: d[0], dz: d[1], nx, nz, ax: nz ? "x" : "z", lux: I, gw: M.gate[1] - M.gate[0] }; } } catch (e) { }
+    try { const D = window.MXD; if (D && D.imp && id === D.hid) { const I = D.imp, gt = [22.95, 31.05], gu = 27, d = I.wld(gu, 0), o = I.wld(gu, -1), nx = Math.round(o[0] - d[0]), nz = Math.round(o[1] - d[1]);   // v345 : Domus Aurea, portail nord à piliers
+        let best = null; try { for (const J of LX.imp || []) { const M = J.M; if (!M || !M.gate) continue; const g2 = (M.gate[0] + M.gate[1]) / 2, d2 = J.wld(g2, 0), o2 = J.wld(g2, -1);   // même rue que les manoirs d'en face
+            if (Math.round(o2[0] - d2[0]) !== -nx || Math.round(o2[1] - d2[1]) !== -nz) continue; const acr = nz ? (d2[1] - d[1]) * nz : (d2[0] - d[0]) * nx, sd = nz ? Math.abs(d2[0] - d[0]) : Math.abs(d2[1] - d[1]);
+            if (acr > 0 && acr < 110 && sd < 120 && (best == null || acr < best)) best = acr; } } catch (e) { }
+        return { x0: I.x0, x1: I.x1, z0: I.z0, z1: I.z1, cx: I.cx, cz: I.cz, dx: d[0], dz: d[1], nx, nz, ax: nz ? "x" : "z", lux: { wld: I.wld, loc: I.loc, M: { gate: gt } }, gw: gt[1] - gt[0], fv: -0.13, cOff: best != null ? best - 4 : 4 }; } } catch (e) { }
     return houseGeo(id); }
   function pillarHit(G, y0) {   // v344 : face avant d'un pilier du portail (rayon depuis la rue)
     const I = G.lux, M = I.M, C = adrCand(); RC.far = 5;
@@ -35707,7 +35713,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     const T0 = performance.now(), by = {};
     for (const id of HOUSE_IDS) { const rg = regionOf(id), G = adrGeo(id); if (!rg || !G) continue;
       const along = G.ax === "x" ? G.dx : G.dz, perp = G.ax === "x" ? G.dz : G.dx, n = G.ax === "x" ? G.nz : G.nx;
-      (by[rg + "|" + G.ax] = by[rg + "|" + G.ax] || []).push({ id, G, a: along, p: perp, c: perp + n * 4, n, rg, ax: G.ax }); }
+      (by[rg + "|" + G.ax] = by[rg + "|" + G.ax] || []).push({ id, G, a: along, p: perp, c: perp + n * (G.cOff || 4), n, rg, ax: G.ax }); }
     // routes nommées de Rome (coordonnées locales du plan → monde)
     let RD = []; try { const L0 = ROMEP.LOTS[0], ox = L0.lay.X0 - L0.x0, oz = L0.lay.Z0 - L0.z0; RD = (ROMEP.ROADS || []).filter(r => r.nm).map(r => ({ nm: r.nm, p: r.p.map(q => [q[0] + ox, q[1] + oz]) })); } catch (e) { }
     const used = {}, pickName = (rg, seed, n) => { const U = used[rg] = used[rg] || new Set();
@@ -35792,7 +35798,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       if (w === undefined || (w === null && (A.tries || 0) < 4 && Date.now() - (A.tryT || 0) > 3000)) { A.tries = (A.tries || 0) + 1; A.tryT = Date.now(); try { w = A.wall = G.lux ? pillarHit(G, y0) : wallHit(G, y0); } catch (e) { w = A.wall = null; } if (!w && A.tries < 4) setTimeout(() => { const o2 = ADR.live.get(key); if (o2 && !A.wall) { SC.remove(o2); ADR.live.delete(key); ADR.at = null; } }, 3200); }
       const g = mkPlaque(A.no, A.rg === "rome"); g.traverse(q => q.userData.adr = 1);
       if (w) { g.position.set(w.x, w.y, w.z); g.rotation.y = w.ry; }
-      else if (G.lux) { const q = G.lux.wld(G.lux.M.gate[0] - 0.35, -0.36); g.position.set(q[0], y0 + 1.75, q[1]); g.rotation.y = Math.atan2(G.nx, G.nz); }
+      else if (G.lux) { const q = G.lux.wld(G.lux.M.gate[0] - 0.35, G.fv != null ? G.fv : -0.36); g.position.set(q[0], y0 + 1.75, q[1]); g.rotation.y = Math.atan2(G.nx, G.nz); }
       else { g.position.set(G.dx + G.nx * 0.2 + (G.ax === "x" ? 1.1 : 0), y0 + 1.85, G.dz + G.nz * 0.2 + (G.ax === "z" ? 1.1 : 0)); g.rotation.y = Math.atan2(G.nx, G.nz); }
       SC.add(g); ADR.live.set(key, g); }
     if (ADR.tex.size > 500) { for (const [k, t] of ADR.tex) { let u = false; for (const [, o] of ADR.live) o.traverse(q => { if (q.material && (q.material.map === t || (Array.isArray(q.material) && q.material.some(m => m.map === t)))) u = true; }); if (!u) { t.dispose(); ADR.tex.delete(k); } } }
