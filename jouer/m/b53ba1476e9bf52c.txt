@@ -35692,10 +35692,20 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     const nx = ax === "z" ? Math.sign(vx) || 1 : 0, nz = ax === "x" ? Math.sign(vz) || 1 : 0;
     return { x0, x1, z0, z1, cx, cz, dx, dz, nx, nz, ax };
   }
+  function adrGeo(id) {   // v344 : manoirs : l'adresse se lit au portail (bord du terrain), pas à la porte du manoir
+    try { const I = window.LX && (LX.imp || []).find(q => q.hid === id); if (I && I.M && I.M.gate) { const M = I.M, gu = (M.gate[0] + M.gate[1]) / 2, d = I.wld(gu, 0), o = I.wld(gu, -1), nx = Math.round(o[0] - d[0]), nz = Math.round(o[1] - d[1]);
+        return { x0: I.x0, x1: I.x1, z0: I.z0, z1: I.z1, cx: I.cx, cz: I.cz, dx: d[0], dz: d[1], nx, nz, ax: nz ? "x" : "z", lux: I, gw: M.gate[1] - M.gate[0] }; } } catch (e) { }
+    return houseGeo(id); }
+  function pillarHit(G, y0) {   // v344 : face avant d'un pilier du portail (rayon depuis la rue)
+    const I = G.lux, M = I.M, C = adrCand(); RC.far = 5;
+    for (const u of [M.gate[0] - 0.35, M.gate[1] + 0.35, M.gate[0] - 0.8, M.gate[1] + 0.8, M.gate[0] - 1.6, M.gate[1] + 1.6]) { const a = I.wld(u, -3), b = I.wld(u, -2);
+      RC.set(new THREE.Vector3(a[0], y0 + 1.75, a[1]), new THREE.Vector3(b[0] - a[0], 0, b[1] - a[1]).normalize()); const h = RC.intersectObjects(C, false)[0]; if (!h || h.distance < 0.5) continue;
+      return { x: h.point.x + G.nx * 0.03, y: h.point.y, z: h.point.z + G.nz * 0.03, ry: Math.atan2(G.nx, G.nz) }; }
+    return null; }
   function adrBuild() {
     if (ADR.ok || typeof HOUSE_IDS === "undefined" || typeof HOUSE_LOC === "undefined") return; ADR.ok = true;
     const T0 = performance.now(), by = {};
-    for (const id of HOUSE_IDS) { const rg = regionOf(id), G = houseGeo(id); if (!rg || !G) continue;
+    for (const id of HOUSE_IDS) { const rg = regionOf(id), G = adrGeo(id); if (!rg || !G) continue;
       const along = G.ax === "x" ? G.dx : G.dz, perp = G.ax === "x" ? G.dz : G.dx, n = G.ax === "x" ? G.nz : G.nx;
       (by[rg + "|" + G.ax] = by[rg + "|" + G.ax] || []).push({ id, G, a: along, p: perp, c: perp + n * 4, n, rg, ax: G.ax }); }
     // routes nommées de Rome (coordonnées locales du plan → monde)
@@ -35713,12 +35723,12 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       for (const e of L) { let C = CL.length ? CL[CL.length - 1] : null; if (!C || e.c - C.c0 > 5.5) CL.push(C = { c0: e.c, E: [] }); C.E.push(e); }
       for (const C of CL) { const E = C.E.sort((p, q) => p.a - q.a); let cur = [];
         const flush = () => { if (!cur.length) return; const st = { E: cur, rg: cur[0].rg, ax: cur[0].ax, c: cur.reduce((t, e) => t + e.c, 0) / cur.length, a0: cur[0].a, a1: cur[cur.length - 1].a }; ADR.S.push(st); cur = []; };
-        for (const e of E) { if (cur.length && e.a - cur[cur.length - 1].a > 45) flush(); cur.push(e); } flush(); } }
+        for (const e of E) { if (cur.length && e.a - cur[cur.length - 1].a > (e.G.lux ? 95 : 45)) flush(); cur.push(e); } flush(); } }
     ADR.S.forEach((st, i) => { const seed = hsh(Math.round(st.c), Math.round(st.a0) + 977 * i);
       st.nm = (st.rg === "rome" && roadName(st.ax, st.c, st.a0, st.a1)) || pickName(st.rg, seed, st.E.length);
       let odd = 1, even = 2; for (const e of st.E) { const no = e.n > 0 ? odd : even; if (e.n > 0) odd += 2; else even += 2; ADR.H.set(e.id, { no, st: st.nm, si: i, G: e.G, rg: e.rg }); }
       // pancartes : aux deux bouts de la rue (et tous les ~90 m)
-      const pts = [], E = st.E, put = (e, s) => { const G = e.G; pts.push({ x: G.dx + G.nx * 1.1 + (st.ax === "x" ? s * 2.4 : 0), z: G.dz + G.nz * 1.1 + (st.ax === "z" ? s * 2.4 : 0) }); };
+      const pts = [], E = st.E, put = (e, s) => { const G = e.G, of = G.lux ? G.gw / 2 + 2.6 : 2.4; pts.push({ x: G.dx + G.nx * 1.1 + (st.ax === "x" ? s * of : 0), z: G.dz + G.nz * 1.1 + (st.ax === "z" ? s * of : 0) }); };
       put(E[0], -1); if (E.length > 1) put(E[E.length - 1], 1); let last = E[0].a; for (const e of E) if (e.a - last > 90) { put(e, -1); last = e.a; }
       st.signs = pts; for (const p of pts) gridAdd({ k: "s", st, x: p.x, z: p.z }); });
     for (const [id, A] of ADR.H) gridAdd({ k: "p", id, x: A.G.dx, z: A.G.dz });
@@ -35779,9 +35789,10 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     // plaques : quelques rayons par passage (pas de saccade)
     let n = 0; while (ADR.q.length && n < 6) { const o = ADR.q.shift(), key = "p" + o.id; if (!want.has(key) || ADR.live.has(key)) continue; n++;
       const A = ADR.H.get(o.id); if (!A) continue; const G = A.G, y0 = elev(G.dx + G.nx * 2, G.dz + G.nz * 2); let w = A.wall;
-      if (w === undefined || (w === null && (A.tries || 0) < 4 && Date.now() - (A.tryT || 0) > 3000)) { A.tries = (A.tries || 0) + 1; A.tryT = Date.now(); try { w = A.wall = wallHit(G, y0); } catch (e) { w = A.wall = null; } if (!w && A.tries < 4) setTimeout(() => { const o2 = ADR.live.get(key); if (o2 && !A.wall) { SC.remove(o2); ADR.live.delete(key); ADR.at = null; } }, 3200); }
+      if (w === undefined || (w === null && (A.tries || 0) < 4 && Date.now() - (A.tryT || 0) > 3000)) { A.tries = (A.tries || 0) + 1; A.tryT = Date.now(); try { w = A.wall = G.lux ? pillarHit(G, y0) : wallHit(G, y0); } catch (e) { w = A.wall = null; } if (!w && A.tries < 4) setTimeout(() => { const o2 = ADR.live.get(key); if (o2 && !A.wall) { SC.remove(o2); ADR.live.delete(key); ADR.at = null; } }, 3200); }
       const g = mkPlaque(A.no, A.rg === "rome"); g.traverse(q => q.userData.adr = 1);
       if (w) { g.position.set(w.x, w.y, w.z); g.rotation.y = w.ry; }
+      else if (G.lux) { const q = G.lux.wld(G.lux.M.gate[0] - 0.35, -0.36); g.position.set(q[0], y0 + 1.75, q[1]); g.rotation.y = Math.atan2(G.nx, G.nz); }
       else { g.position.set(G.dx + G.nx * 0.2 + (G.ax === "x" ? 1.1 : 0), y0 + 1.85, G.dz + G.nz * 0.2 + (G.ax === "z" ? 1.1 : 0)); g.rotation.y = Math.atan2(G.nx, G.nz); }
       SC.add(g); ADR.live.set(key, g); }
     if (ADR.tex.size > 500) { for (const [k, t] of ADR.tex) { let u = false; for (const [, o] of ADR.live) o.traverse(q => { if (q.material && (q.material.map === t || (Array.isArray(q.material) && q.material.some(m => m.map === t)))) u = true; }); if (!u) { t.dispose(); ADR.tex.delete(k); } } }
