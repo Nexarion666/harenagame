@@ -17685,10 +17685,10 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
   const _spr = REN.setPixelRatio.bind(REN); REN.setPixelRatio = v => _spr(v * (RS[GFX.rs] || 1));
   const _r = REN.render;
   REN.render = function (sc, cam) {
-    const k = VD[GFX.vd] || 1;
+    const k = Math.max(VD[GFX.vd] || 1, window.CARDRIVE && CARDRIVE.on ? 4 : 1);   // v348 : en voiture, on voit loin
     if (sc !== SC || cam !== CAM || k === 1 || !SC.fog || !SC.fog.isFog || window.DGON || (typeof perfGolf === "function" && perfGolf()) || (typeof GVW !== "undefined" && GVW.on)) return _r.apply(REN, arguments);
     const n0 = SC.fog.near, f0 = SC.fog.far, ds = DOME.scale.x, dn = DOMEN.scale.x, cf = CAM.far;
-    SC.fog.near = n0 * k; SC.fog.far = f0 * k; CAM.far = Math.max(cf, SC.fog.far * 1.15); if (CAM.far !== cf) CAM.updateProjectionMatrix();
+    SC.fog.near = n0 * k; SC.fog.far = f0 * k; if (window.CARDRIVE && CARDRIVE.on && SC.fog.far < 800) { SC.fog.near = Math.max(SC.fog.near, 250); SC.fog.far = 800; }   // v348 : en voiture, vue jusqu'à 800 m CAM.far = Math.max(cf, SC.fog.far * 1.15); if (CAM.far !== cf) CAM.updateProjectionMatrix();
     const dsc = Math.max(ds, SC.fog.far * 1.1 / 150); DOME.scale.setScalar(dsc); DOMEN.scale.setScalar(dsc);
     try { return _r.apply(REN, arguments); }
     finally { SC.fog.near = n0; SC.fog.far = f0; if (CAM.far !== cf) { CAM.far = cf; CAM.updateProjectionMatrix(); } DOME.scale.setScalar(ds); DOMEN.scale.setScalar(dn); }
