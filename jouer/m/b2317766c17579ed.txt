@@ -17733,7 +17733,7 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
 //   • centre (la plus grande) : Crypte de l'Empereur → l'Empereur spectral. Le donjon est terminé quand les TROIS boss sont tombés.
 // Entrée : KDG_PRIX or → trésor du Roi de la Cité Impériale.
 (function () {
-  const K0 = { x: 2640, z: 3300 }, KM = { x: 1540, z: 1866 }, KDG_PRIX = 100;   // v185 : mausolée déplacé au nord-est de l'esplanade (l'Imperial Casino occupe le centre)
+  const K0 = { x: 2640, z: 3300 }, KM = { x: 1570, z: 1911.5 }, KDG_PRIX = 100;   // v346 : à l'est du jardin, entrée à l'ouest (tourné)   // v185 : mausolée déplacé au nord-est de l'esplanade (l'Imperial Casino occupe le centre)
   const RECTS = [[30, 50, -12, 12], [22, 30, -36, 36], [-48, 22, -36, -28], [-48, 30, -4, 4], [-48, 22, 28, 36], [-10, -4, -28, -4], [-10, -4, 4, 28],
     [0, 10, -46, -36], [0, 10, 36, 46], [-30, -20, -14, -4], [-30, -20, 4, 14], [-74, -48, -46, -20], [-84, -48, -16, 16], [-74, -48, 20, 46], [50, 58, -3, 3]];   // v67 : la dernière = l'escalier de l'atrium
   const kIn = (dx, dz) => { for (const r of RECTS) if (dx >= r[0] && dx < r[1] && dz >= r[2] && dz < r[3]) return true; return false; };
@@ -17748,7 +17748,7 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
     { n: "La Grande Vestale", col: "#5a3a7a", r: 15, spd: 108, aggro: 999, reach: 44, hp: 6.5, dmg: 1.12, kind: "nightshade", gear: 1, sp: 1, nc: "#d0a0ff" },
     { n: "L'Empereur spectral", col: "#d8b84a", r: 21, spd: 106, aggro: 999, reach: 46, hp: 9, dmg: 1.2, kind: "ch40", gear: 1, sp: 1, nc: "#ffd94a" });
   const T_KLEG = T0, T_KZOM = T0 + 1, T_KPIL = T0 + 2, T_KCOL = T0 + 3, T_KVES = T0 + 4, T_KEMP = T0 + 5;
-  window.kdgSetPts = function () { DG_IN = { x: (K0.x + 44.5) * TS, y: K0.z * TS }; DG_EXIT = { x: (K0.x + 57.2) * TS, y: K0.z * TS }; DG_OUT = { x: KM.x * TS, y: (KM.z + 8.6) * TS }; DGB = { x: K0.x, y: K0.z }; };
+  window.kdgSetPts = function () { DG_IN = { x: (K0.x + 44.5) * TS, y: K0.z * TS }; DG_EXIT = { x: (K0.x + 57.2) * TS, y: K0.z * TS }; DG_OUT = { x: (KM.x - 8.6) * TS, y: KM.z * TS }; DGB = { x: K0.x, y: K0.z }; };
   window.kdgSpawn = function (mk) {
     const grp = (x, zc, c, types, w) => { w = w || 5; for (let k = 0; k < c; k++) mk(types[k % types.length], x + (k % 2 ? 0.8 : -0.8), zc + (c === 1 ? 0 : -w / 2 + w * (k + 0.5) / c), false); };
     grp(38.5, 0, 2, [T_KLEG]);                                                                                   // atrium
@@ -17782,7 +17782,7 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
   // ---------- extérieur : le mausolée impérial (face au sud, vers le stade) ----------
   let KEX = null, KHI = null;
   function mausoleum() {
-    const g = new THREE.Group(); g.position.set(KM.x, 0, KM.z); const G = KG();
+    const g = new THREE.Group(); g.position.set(KM.x, 0, KM.z); g.rotation.y = -Math.PI / 2; const G = KG();
     const marble = LMt("marble_rock_03", 3, 0xf2ece0), mar2 = LMt("seaworn_sandstone_brick", 2.5, 0xe8dcc4), dark = new THREE.MeshBasicMaterial({ color: 0x050405 }), bronze = LMc(0x8a6a2a, { emissive: 0x1a1206 }), gold = LMc(0xd8b04a, { emissive: 0x2a2008 }), roof = LMt("roof_clay", 3, 0xc89a7a);
     G.box(mar2, -14, 0, -11, 14, 1.4, 11);                                               // podium
     for (let k = 0; k < 6; k++) G.box(marble, -9 + k * 0.1, 0, 11 + k * 0.7, 9 - k * 0.1, 1.4 - k * 0.23, 11.7 + k * 0.7);   // marches
@@ -17866,23 +17866,23 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
   const stH = dx => dx < 52 ? 0.3 : 0.3 + (Math.min(5, Math.floor(dx - 52)) + 1) * 0.45;   // escalier de l'atrium
   { const _t = tileAt; tileAt = function (tx, ty) {
       if (window.GDGON === "k") { const dx = tx + 0.5 - K0.x, dz = ty + 0.5 - K0.z; if (dx > -92 && dx < 66 && dz > -54 && dz < 54) return kIn(dx, dz) ? "p" : "Q"; }
-      else { const dx = tx + 0.5 - KM.x, dz = ty + 0.5 - KM.z; if (dx > -14.5 && dx < 14.5 && dz > -11.5 && dz < 15.4 && mzElev(dx, dz) >= 0) return "p"; if (dx > 15.2 && dx < 18.8 && dz > 9.3 && dz < 11.7) return "Q"; }
+      else { const dx = ty + 0.5 - KM.z, dz = KM.x - (tx + 0.5); if (dx > -14.5 && dx < 14.5 && dz > -11.5 && dz < 15.4 && mzElev(dx, dz) >= 0) return "p"; if (dx > 15.2 && dx < 18.8 && dz > 9.3 && dz < 11.7) return "Q"; }
       return _t(tx, ty); }; }
   { const _ea = elevAt; elevAt = function (px, py) {
       const x = px / TS, z = py / TS;
       if (window.GDGON === "k") { const dx = x - K0.x, dz = z - K0.z; if (dx >= 50 && dx < 58.5 && Math.abs(dz) < 3.2) return stH(dx); }
-      else { const dx = x - KM.x, dz = z - KM.z; if (Math.abs(dx) < 14.5 && dz > -11.5 && dz < 15.6) { const e = mzElev(dx, dz); if (e >= 0) return e; } }
+      else { const dx = z - KM.z, dz = KM.x - x; if (Math.abs(dx) < 14.5 && dz > -11.5 && dz < 15.6) { const e = mzElev(dx, dz); if (e >= 0) return e; } }
       return _ea(px, py); }; }
   { const _bl = blocked; blocked = function (x, y, r, who) {   // v201 : mausolée : collisions exactes (cercle du perso), marche trop haute = bloqué
-      if (!window.GDGON) { const mx = x / TS, mz = y / TS, dx0 = mx - KM.x, dz0 = mz - KM.z;
-        if (dx0 > -16 && dx0 < 16 && dz0 > -13 && dz0 < 17) { const rr = r / TS, me = who === "me", cur = me ? mzH(P.x / TS - KM.x, P.y / TS - KM.z) : 0;
+      if (!window.GDGON) { const mx = x / TS, mz = y / TS, dx0 = mz - KM.z, dz0 = KM.x - mx;
+        if (dx0 > -16 && dx0 < 16 && dz0 > -13 && dz0 < 17) { const rr = r / TS, me = who === "me", cur = me ? mzH(P.y / TS - KM.z, KM.x - P.x / TS) : 0;
           for (const [ox, oz] of [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr], [rr * 0.7, rr * 0.7], [-rr * 0.7, rr * 0.7], [rr * 0.7, -rr * 0.7], [-rr * 0.7, -rr * 0.7]]) {
             const dx = dx0 + ox, dz = dz0 + oz; if (mzSolid(dx, dz)) return true; if (mzH(dx, dz) - cur > 0.75) return true; }
           if (dx0 > -14.6 && dx0 < 14.6 && dz0 > -11.6 && dz0 < 15.4) return false; } }   // sur le mausolée : rien d'autre ne bloque (les cases de 1 m n'y comptent plus)
       return _bl(x, y, r, who); }; }
   // ---------- porte d'entrée + affichage du mausolée ----------
-  NPCS.push({ k: "kdoor", d: 1, n: "Catacombes Impériales — entrée du grand donjon", col: null, icon: "⚱️", x: KM.x * TS, y: (KM.z + 7.3) * TS });   // sur le portique, devant la porte de bronze
-  NPCS.push({ k: "shop", n: "Marchand des Catacombes", l: 10, x: (KM.x + 17) * TS, y: (KM.z + 12.8) * TS, col: "#c8a060", icon: "💰" });   // v67 : à droite des marches
+  NPCS.push({ k: "kdoor", d: 1, n: "Catacombes Impériales — entrée du grand donjon", col: null, icon: "⚱️", x: (KM.x - 7.3) * TS, y: KM.z * TS });   // sur le portique, devant la porte de bronze
+  NPCS.push({ k: "shop", n: "Marchand des Catacombes", l: 10, x: (KM.x - 12.8) * TS, y: (KM.z + 17) * TS, col: "#c8a060", icon: "💰" });   // v67 : à droite des marches
   { const _u = update; update = function (dt, now) { _u(dt, now);
       try { const d = Math.hypot(P.x / TS - KM.x, P.y / TS - KM.z);
         if (!KEX && d < 450 && !window.DGON) { KEX = mausoleum(); SC.add(KEX); }
@@ -22276,7 +22276,7 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     for (const p of POOLS) R(p[0], p[1], p[2], p[3], "#3aa8d8"); R(SU.x0, SU.z0, SU.x1, SU.z1, "#d8c08a", "#7a6a4a"); { const [cx, cy] = Pm(CX, CZ); g.fillStyle = "#6fa89a"; g.beginPath(); g.arc(cx, cy, Ls(12.6), 0, 7); g.fill(); g.fillStyle = "#e0b848"; g.beginPath(); g.arc(cx, cy, Ls(2), 0, 7); g.fill(); }
     R(-17.5, -63.5, 17.5, -51, "#d8ccb0", "#7a6a4a"); g.fillStyle = "#fff"; for (const c of PCOL) { const [a, b] = Pm(WX(c[0]), WZ(c[1])); g.beginPath(); g.arc(a, b, Ls(c[2]), 0, 7); g.fill(); }
     g.font = "700 " + Math.round(Ls(7)) + "px system-ui"; g.textAlign = "center"; g.lineWidth = Ls(1.4); g.strokeStyle = "rgba(0,0,0,.75)"; g.fillStyle = "#ffd94a"; const [lx, ly] = Pm(CX, CZ - 30); g.strokeText("🎰 IMPERIAL CASINO", lx, ly); g.fillText("🎰 IMPERIAL CASINO", lx, ly);
-    try { const K = window.KDG && KDG.KM; if (K) { const [a, b] = Pm(K.x - 10, K.z - 8), [c, d] = Pm(K.x + 10, K.z + 6); g.fillStyle = "#f0e8d8"; g.fillRect(a, b, c - a, d - b); g.strokeStyle = "#7a6a4a"; g.lineWidth = Ls(0.4); g.strokeRect(a, b, c - a, d - b); g.font = "700 " + Math.round(Ls(4)) + "px system-ui"; g.fillStyle = "#fff"; g.strokeText("⚱️ Catacombes", (a + c) / 2, b - Ls(2)); g.fillText("⚱️ Catacombes", (a + c) / 2, b - Ls(2)); } } catch (e) { }
+    try { const K = window.KDG && KDG.KM; if (K) { const [a, b] = Pm(K.x - 6, K.z - 10), [c, d] = Pm(K.x + 8, K.z + 10); g.fillStyle = "#f0e8d8"; g.fillRect(a, b, c - a, d - b); g.strokeStyle = "#7a6a4a"; g.lineWidth = Ls(0.4); g.strokeRect(a, b, c - a, d - b); g.font = "700 " + Math.round(Ls(4)) + "px system-ui"; g.fillStyle = "#fff"; g.strokeText("⚱️ Catacombes", (a + c) / 2, b - Ls(2)); g.fillText("⚱️ Catacombes", (a + c) / 2, b - Ls(2)); } } catch (e) { }
   };
   window.CAS_TEST = { CAS, F, TBL, STAFF, ROOMS, casCands, pickH, Y, CT, buildExterior, buildFloor, register, launch, SUITE_OK, royalOK };
 })();
@@ -32407,7 +32407,7 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
 (function () {
   if (typeof THREE === "undefined" || typeof SC === "undefined" || !window.KSKIN) return;
   const KS = window.KSKIN, PRICE = 15000, TS0 = typeof TS !== "undefined" ? TS : 32;
-  const GX0 = 1545, GX1 = 1559, GZ0 = 1978, GZ1 = 1989, DX0 = 1549.5, DX1 = 1554.5, DH = 3.3, WH = 4.6, TT = { x: 1552, z: 1983.6 };
+  const GX0 = 1518, GX1 = 1532, GZ0 = 2011, GZ1 = 2022, DX0 = 1522.5, DX1 = 1527.5, DH = 3.3, WH = 4.6, TT = { x: 1525, z: 2016.6 };   // v346 : sous le jardin
   const fmt = v => Math.round(v).toLocaleString("fr-FR");
   const DEF = { c: "#d8261c", a: "#ffffff", n: "7" };
   const PAL = ["#d8261c", "#6e0a14", "#ff6a00", "#f2b705", "#ffd23c", "#39e01a", "#1c8a3c", "#00a19a", "#5aa7e0", "#1446b4", "#0b2f6b", "#7a1fb8", "#e04aa0", "#f4f4ef", "#8a9098", "#1d1d1f"];
@@ -33327,7 +33327,8 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   const persist = () => { try { if (typeof saveNow === "function") saveNow(); else if (typeof markSave === "function") markSave(); } catch (e) { } };
   // ---------- emplacement ----------
   const BX0 = 1457, BX1 = 1484, BZ0 = 1853, BZ1 = 1878, WH = 7.2;            // showroom
-  const LX0 = 1455, LX1 = 1503, LZ0 = 1851, LZ1 = 1880;                       // tout le terrain (parc à l'est du showroom)
+  const LX0 = 1455, LX1 = 1503, LZ0 = 1851, LZ1 = 1880;
+  const L2W = (x, z) => [3436 - z, x + 523], W2L = (X, Z) => [Z - 523, 3436 - X], HW = h => h - Math.PI / 2, WX0 = 1556, WX1 = 1585, WZ0 = 1978, WZ1 = 2026;   // v346 : terrain tourné, au sud-est du jardin                       // tout le terrain (parc à l'est du showroom)
   const DE = { x: BX1, z0: 1861.5, z1: 1868.5 };                              // porte est (côté parc)
   const DS = { z: BZ1, x0: 1465.5, x1: 1475.5 };                              // porte sud (rue du casino)
   const TT = { x: 1470.5, z: 1865.5 };                                        // plateau tournant
@@ -33427,7 +33428,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     ["sport", "#b3060d", 1491, 1855.5, -Math.PI / 2], ["concept", "#7d838c", 1491, 1861, -Math.PI / 2], ["sport", "#1f5fd1", 1491, 1866.5, -Math.PI / 2], ["concept", "#b3060d", 1491, 1872, -Math.PI / 2]
   ];
   // places du parc pour les voitures des joueurs (colonne le long de la rue est, nez vers la rue)
-  const PSPOTS = [1854.5, 1859, 1863.5, 1868, 1872.5, 1877].map(z => ({ x: 1499.5, z, h: -Math.PI / 2 }));
+  const PSPOTS = [1854.5, 1859, 1863.5, 1868, 1872.5, 1877].map(z => { const w = L2W(1499.5, z); return { x: w[0], z: w[1], h: HW(-Math.PI / 2) }; });
   function build() {
     const g = new THREE.Group(), env = envTex();
     const floorT = canvasTex(512, 512, (x, w, h) => { x.fillStyle = "#aeb2b7"; x.fillRect(0, 0, w, h); x.strokeStyle = "#8c9096"; x.lineWidth = 3; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 128); x.lineTo(w, i * 128); x.stroke(); }
@@ -33500,7 +33501,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), darkM); pole.position.set(BX1 + 1.4, 1.2, sp[3]); g.add(pole);
       for (const r of [Math.PI / 2, -Math.PI / 2]) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), new THREE.MeshBasicMaterial({ map: st })); pn.position.set(BX1 + 1.4 + (r > 0 ? 0.01 : -0.01), 2.5, sp[3]); pn.rotation.y = r; g.add(pn); } }
     for (const [k, c, x, z, h] of SPOTS) { const car = makeCar(k, c); car.position.set(x, x > BX0 && x < BX1 && z > BZ0 && z < BZ1 ? 0.06 : 0.04, z); car.rotation.y = h; g.add(car); G.cars.push(car); }
-    SC.add(g); G.grp = g;
+    g.rotation.y = -Math.PI / 2; g.position.set(3436, 0, 523); SC.add(g); G.grp = g;
     hideDeco();
   }
   // le terrain était un petit parc : on cache ce qui dépasse dans l'emprise (arbres, bancs…)
@@ -33511,11 +33512,11 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       SC.traverse(o => { if (!o.isMesh || !o.visible || o.isInstancedMesh || o.isSkinnedMesh) return; let p = o, top = o; while (p) { if (p === G.grp || p.userData.car323) return; if (p.parent === SC) top = p; p = p.parent; }
         if (isLive(top) || PARKED.list.some(q => q.g === top)) return;
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); bb.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
-        if (bb.max.y < 0.3 || bb.max.x < LX0 || bb.min.x > LX1 || bb.max.z < LZ0 || bb.min.z > LZ1) return;
-        if (bb.max.x - bb.min.x < 40 && bb.max.z - bb.min.z < 40 && bb.min.x > LX0 - 3 && bb.max.x < LX1 + 3 && bb.min.z > LZ0 - 3 && bb.max.z < LZ1 + 3) { o.visible = false; G.hidden.push(o); return; }
+        if (bb.max.y < 0.3 || bb.max.x < WX0 || bb.min.x > WX1 || bb.max.z < WZ0 || bb.min.z > WZ1) return;
+        if (bb.max.x - bb.min.x < 40 && bb.max.z - bb.min.z < 40 && bb.min.x > WX0 - 3 && bb.max.x < WX1 + 3 && bb.min.z > WZ0 - 3 && bb.max.z < WZ1 + 3) { o.visible = false; G.hidden.push(o); return; }
         if (uses.get(o.geometry) === 1) cutGeo(o); });
       for (const o of SC.children) if (o.isInstancedMesh) { const m = new THREE.Matrix4(); let ch = false;
-        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); if (v.x > LX0 - 0.5 && v.x < LX1 + 0.5 && v.z > LZ0 - 0.5 && v.z < LZ1 + 0.5) { m.makeScale(0, 0, 0); o.setMatrixAt(i, m); ch = true; } }
+        for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); v.setFromMatrixPosition(m).applyMatrix4(o.matrixWorld); if (v.x > WX0 - 0.5 && v.x < WX1 + 0.5 && v.z > WZ0 - 0.5 && v.z < WZ1 + 0.5) { m.makeScale(0, 0, 0); o.setMatrixAt(i, m); ch = true; } }
         if (ch) o.instanceMatrix.needsUpdate = true; }
     } catch (e) { console.warn("CONCESSION déco", e); }
   }
@@ -33527,7 +33528,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     for (let t = 0; t < n; t++) { const i0 = ix ? ix.getX(t * 3) : t * 3, i1 = ix ? ix.getX(t * 3 + 1) : t * 3 + 1, i2 = ix ? ix.getX(t * 3 + 2) : t * 3 + 2;
       a.fromBufferAttribute(pa, i0).applyMatrix4(M); b.fromBufferAttribute(pa, i1).applyMatrix4(M); c.fromBufferAttribute(pa, i2).applyMatrix4(M);
       const x = (a.x + b.x + c.x) / 3, y = Math.max(a.y, b.y, c.y), z = (a.z + b.z + c.z) / 3;
-      if (y > 0.12 && x > LX0 - 0.3 && x < LX1 + 0.3 && z > LZ0 - 0.3 && z < LZ1 + 0.3) { kill.push(t); any = true; } }
+      if (y > 0.12 && x > WX0 - 0.3 && x < WX1 + 0.3 && z > WZ0 - 0.3 && z < WZ1 + 0.3) { kill.push(t); any = true; } }
     if (!any) return;
     if (ix) { for (const t of kill) { const v = ix.getX(t * 3); ix.setX(t * 3 + 1, v); ix.setX(t * 3 + 2, v); } ix.needsUpdate = true; }
     else { for (const t of kill) for (let k = 1; k < 3; k++) pa.setXYZ(t * 3 + k, pa.getX(t * 3), pa.getY(t * 3), pa.getZ(t * 3)); pa.needsUpdate = true; }
@@ -33542,13 +33543,13 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   const carHit = (cx, cz, h, key, x, z, r) => { const D = DATA[key].dims, hw = D[0] / 2 + r - 0.05, hl = D[2] / 2 + r - 0.1, dx = x - cx, dz = z - cz, c = Math.cos(h), s = Math.sin(h);
     const lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) < hw && Math.abs(lz) < hl; };
   const hitAll = (x, z, r) => {
-    if (R.some(b => x + r > b[0] && x - r < b[2] && z + r > b[1] && z - r < b[3])) return true;
-    for (let i = 0; i < SPOTS.length; i++) { if (TD.on && TD.idx === i) continue; const [k, , cx, cz, h] = SPOTS[i]; if (carHit(cx, cz, h, k, x, z, r)) return true; }
-    if (Math.hypot(x - TT.x, z - TT.z) < 2.6 + r) return true;
+    const [lx, lz] = W2L(x, z); if (R.some(b => lx + r > b[0] && lx - r < b[2] && lz + r > b[1] && lz - r < b[3])) return true;
+    for (let i = 0; i < SPOTS.length; i++) { if (TD.on && TD.idx === i) continue; const [k, , cx, cz, h] = SPOTS[i]; if (carHit(cx, cz, h, k, lx, lz, r)) return true; }
+    if (Math.hypot(lx - TT.x, lz - TT.z) < 2.6 + r) return true;
     for (const p of PARKED.list) if (p.spot && !(TD.on && p.g === TD.car) && Math.abs(x - p.spot.x) < 4 && Math.abs(z - p.spot.z) < 4 && carHit(p.spot.x, p.spot.z, p.spot.h, p.key, x, z, r)) return true;
     return false; };
   if (typeof blocked === "function") { const _bl = blocked; blocked = function (x, y, r, who) {
-      try { const mx = x / TS0, mz = y / TS0, rr = (r || 0) / TS0; if (G.grp && ((mx > LX0 - 3 && mx < LX1 + 3 && mz > LZ0 - 3 && mz < LZ1 + 3) || PARKED.list.length) && hitAll(mx, mz, rr)) return true; } catch (e) { }
+      try { const mx = x / TS0, mz = y / TS0, rr = (r || 0) / TS0; if (G.grp && ((mx > WX0 - 3 && mx < WX1 + 3 && mz > WZ0 - 3 && mz < WZ1 + 3) || PARKED.list.length) && hitAll(mx, mz, rr)) return true; } catch (e) { }
       return _bl.apply(this, arguments); }; }
   // ---------- CONDUITE (v324) : essai gratuit de 5 minutes par modèle + tes propres voitures, pilote auto C ----------
   const TRY_S = 300, TRYCARS = { sport: 4, concept: 5 };            // index dans SPOTS
@@ -33572,7 +33573,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     if (TD.on) return; const i = TRYCARS[key], sp = SPOTS[i], car = G.cars[i]; if (!car) return;
     if (TRIED()[key]) { toast("🚗 Tu as déjà fait ton essai gratuit de la " + MODELS[key].n + " (un par modèle)"); return; }
     TRIED()[key] = Date.now(); persist();
-    Object.assign(TD, { on: true, idx: i, own: -1, trial: true, car, key, x: sp[2], z: sp[3], h: sp[4], v: 0, t0: Date.now(), camOk: false, auto: false, lane: -1 }); toScene(car);
+    Object.assign(TD, { on: true, idx: i, own: -1, trial: true, car, key, x: L2W(sp[2], sp[3])[0], z: L2W(sp[2], sp[3])[1], h: HW(sp[4]), v: 0, t0: Date.now(), camOk: false, auto: false, lane: -1 }); toScene(car);
     hud().style.display = "block"; toast("🚗 Essai gratuit de la " + MODELS[key].n + " : 5 min · C pilote auto · souris : regarder · E : rendre");
     try { sfx("lvl", 0.4); } catch (e) { } }
   function startOwn(i) {
@@ -33591,8 +33592,8 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       try { if (blocked(ox * TS0, oz * TS0, 0.35 * TS0, "me")) { ox = TD.x - fz * 2.2; oz = TD.z + fx * 2.2; } } catch (e) { }
       P.x = ox * TS0; P.y = oz * TS0; P.dir = Math.atan2(fz, fx); TD.ext = null; try { if (o.onEnd) o.onEnd(msg); } catch (e) { console.warn("ext", e); } msg = msg || o.endMsg || ""; }
     else if (TD.trial) { const sp = SPOTS[TD.idx];
-      if (car) { car.position.set(sp[2], 0.04, sp[3]); car.rotation.set(0, sp[4], 0); try { if (G.grp) G.grp.attach(car); } catch (e) { } }
-      P.x = 1495.2 * TS0; P.y = sp[3] * TS0; P.dir = 0; msg = msg || "🚗 Fin de l'essai : la voiture est de retour au parc de la concession"; }
+      if (car) { try { if (G.grp) G.grp.add(car); } catch (e) { } car.position.set(sp[2], 0.04, sp[3]); car.rotation.set(0, sp[4], 0); }
+      { const w = L2W(1495.2, sp[3]); P.x = w[0] * TS0; P.y = w[1] * TS0; } P.dir = Math.PI / 2; msg = msg || "🚗 Fin de l'essai : la voiture est de retour au parc de la concession"; }
     else { const c = CG().list[TD.own], p = PARKED.list[TD.own];
       if (c) { c.park = "free"; c.pos = { x: +TD.x.toFixed(2), z: +TD.z.toFixed(2), h: +TD.h.toFixed(3) }; persist(); }
       if (p) p.spot = { x: TD.x, z: TD.z, h: TD.h };
@@ -33747,7 +33748,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
       if (saved) { for (const c in saved.c) codes[c] = saved.c[c]; for (const c in saved.k) keys[c] = saved.k[c]; if (sx) { try { stick.x = sx[0]; stick.y = sx[1]; } catch (e) { } } try { RUN.auto = saved.ra; } catch (e) { } }
       if (TD.on) { try { if (P.dead || window.DGON || (window.LOBBY && LOBBY.on)) { endDrive(); return; } tryStep(Math.min(0.1, dt || 0.016)); if (!TD.on) return;
           P.x = TD.x * TS0; P.y = TD.z * TS0; P.dir = Math.atan2(-Math.cos(TD.h), -Math.sin(TD.h)); P.vx = P.vy = 0; P.dash = null; P.kb = null; P.elev = 0; } catch (e) { if (!TD.err) { TD.err = 1; console.error("ESSAI", e); } } } }; }
-  const nearTry = () => { const px = P.x / TS0, pz = P.y / TS0; for (const k in TRYCARS) { const sp = SPOTS[TRYCARS[k]]; if (carHit(sp[2], sp[3], sp[4], k, px, pz, 1.6)) return k; } return null; };
+  const nearTry = () => { const [px, pz] = W2L(P.x / TS0, P.y / TS0); for (const k in TRYCARS) { const sp = SPOTS[TRYCARS[k]]; if (carHit(sp[2], sp[3], sp[4], k, px, pz, 1.6)) return k; } return null; };
   const nearOwn = () => { const px = P.x / TS0, pz = P.y / TS0; for (let i = 0; i < PARKED.list.length; i++) { const p = PARKED.list[i]; if (p.spot && Math.abs(p.spot.x - px) < 5 && Math.abs(p.spot.z - pz) < 5 && carHit(p.spot.x, p.spot.z, p.spot.h, p.key, px, pz, 1.6)) return i; } return -1; };
   if (typeof interact === "function") { const _it = interact; interact = function () {
       try { if (TD.on) { if (Math.abs(TD.v) < 2.5) { const ce = TD.ext && TD.ext.canExit ? TD.ext.canExit() : true; if (ce === true) endDrive(TD.trial ? "🚗 Voiture rendue : elle est de retour au parc de la concession" : null); else toast(ce); } else toast("🛑 Arrête-toi pour sortir de la voiture"); return; }
@@ -33818,21 +33819,21 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     else if (a === "park" && L[UI.edit]) { L[UI.edit].park = v; persist(); toast(v === "c" ? "🅿️ Garée dans le parc de la concession" : "🏠 Garée devant ta maison"); }
     draw(); }
   addEventListener("keydown", e => { if (UI.on && e.code === "Escape") { closeUI(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  const nearSell = () => { const px = P.x / TS0, pz = P.y / TS0; return Math.hypot(px - TT.x, pz - TT.z) < 5 || Math.hypot(px - DESK.x, pz - (DESK.z + 1.2)) < 2.6; };
+  const nearSell = () => { const [px, pz] = W2L(P.x / TS0, P.y / TS0); return Math.hypot(px - TT.x, pz - TT.z) < 5 || Math.hypot(px - DESK.x, pz - (DESK.z + 1.2)) < 2.6; };
   if (typeof interact === "function") { const _it = interact; interact = function () { try { if (!UI.on && G.grp && nearSell() && !(window.KR && (KR.drive || KR.exit))) { openUI(); return; } } catch (e) { } return _it.apply(this, arguments); }; }
   // ---------- carte du monde ----------
-  { const _cm = window.CASMAP; window.CASMAP = function (g, Pm, Ls) { if (_cm) _cm(g, Pm, Ls); try { const [a, b] = Pm(BX0, BZ0), [c, d] = Pm(BX1, BZ1), [la, lb] = Pm(LX0, LZ0), [lc, ld] = Pm(LX1, LZ1); g.save(); g.fillStyle = "#3b3d40"; g.fillRect(la, lb, lc - la, ld - lb); g.fillStyle = "#e9eaec"; g.fillRect(a, b, c - a, d - b); g.fillStyle = "#b3060d"; g.fillRect(a, b, c - a, Math.max(1.5, (d - b) * 0.08));
-        g.font = "700 " + Math.round(Math.max(9, Ls(5))) + "px system-ui"; g.textAlign = "center"; g.lineWidth = Math.max(2, Ls(1.2)); g.strokeStyle = "rgba(0,0,0,.75)"; g.fillStyle = "#fff"; const [lx, ly] = Pm((BX0 + BX1) / 2, BZ0 - 2); g.strokeText("🚗 CONCESSION", lx, ly); g.fillText("🚗 CONCESSION", lx, ly); g.restore(); } catch (e) { } }; }
+  { const _cm = window.CASMAP; window.CASMAP = function (g, Pm, Ls) { if (_cm) _cm(g, Pm, Ls); try { const [a, b] = Pm(3436 - BZ1, BX0 + 523), [c, d] = Pm(3436 - BZ0, BX1 + 523), [la, lb] = Pm(WX0, WZ0), [lc, ld] = Pm(WX1, WZ1); g.save(); g.fillStyle = "#3b3d40"; g.fillRect(la, lb, lc - la, ld - lb); g.fillStyle = "#e9eaec"; g.fillRect(a, b, c - a, d - b); g.fillStyle = "#b3060d"; g.fillRect(a, b, c - a, Math.max(1.5, (d - b) * 0.08));
+        g.font = "700 " + Math.round(Math.max(9, Ls(5))) + "px system-ui"; g.textAlign = "center"; g.lineWidth = Math.max(2, Ls(1.2)); g.strokeStyle = "rgba(0,0,0,.75)"; g.fillStyle = "#fff"; const [lx, ly] = Pm(3436 - (BZ0 + BZ1) / 2, BX0 + 523 - 2); g.strokeText("🚗 CONCESSION", lx, ly); g.fillText("🚗 CONCESSION", lx, ly); g.restore(); } catch (e) { } }; }
   // ---------- boucle ----------
   let hintT = 0;
   function tick() {
     if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return;
-    const px = P.x / TS0, pz = P.y / TS0, d = Math.hypot(px - (LX0 + LX1) / 2, pz - (LZ0 + LZ1) / 2), now = performance.now();
+    const px = P.x / TS0, pz = P.y / TS0, [lpx, lpz] = W2L(px, pz), d = Math.hypot(lpx - (LX0 + LX1) / 2, lpz - (LZ0 + LZ1) / 2), now = performance.now();
     if (!G.grp && d < 400) build();
     if (G.grp && d < 200 && now - (G.decoT || 0) > 4000) { G.decoT = now; hideDeco(); }
     if (G.grp) { G.grp.visible = d < 520 && !window.DGON;
-      const inside = px > BX0 && px < BX1 && pz > BZ0 && pz < BZ1; G.roof.visible = !inside;
-      for (let i = 0; i < G.cars.length; i++) { const c = G.cars[i]; c.visible = (TD.on && TD.idx === i) || (G.grp.visible && Math.hypot(c.position.x - px, c.position.z - pz) < 170); }
+      const inside = lpx > BX0 && lpx < BX1 && lpz > BZ0 && lpz < BZ1; G.roof.visible = !inside;
+      for (let i = 0; i < G.cars.length; i++) { const c = G.cars[i]; c.visible = (TD.on && TD.idx === i) || (G.grp.visible && Math.hypot(c.position.x - lpx, c.position.z - lpz) < 170); }
       // aperçu sur le plateau
       const k = UI.on ? (UI.edit >= 0 && CG().list[UI.edit] ? CG().list[UI.edit].m : UI.sel) + "|" + UI.col : "sport|#b3060d";
       if (k !== G.ttKey) { if (G.ttCar) G.tt.remove(G.ttCar); const [m, c] = k.split("|"); G.ttCar = makeCar(m, c); G.ttCar.position.y = 0.22; G.tt.add(G.ttCar); G.ttKey = k; }
