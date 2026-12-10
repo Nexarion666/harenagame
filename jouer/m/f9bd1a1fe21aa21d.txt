@@ -182,28 +182,45 @@ function hairMorph(C, i) {
 <script>
 "use strict";
 // Adaptateur : même interface que l'ancienne bibliothèque MP, branché sur la capacité « room » de cette page
+// Adaptateur réseau : même interface que l'ancienne bibliothèque MP, branché sur TON serveur WebSocket.
+// >>> Remplace l'adresse ci-dessous par celle de ton serveur (wss://… en ligne, ws://localhost:8080 en test).
+const WS_URL = "wss://harena-serveur.onrender.com";
 const MP = (() => {
   const uid = () => Math.random().toString(36).slice(2, 10);
-  async function join() {
-    let room = null; try { room = await claude.use("room"); } catch (e) { }
-    if (!room) return null;
-    const sid = "p" + uid() + uid(), mine = { _sid: sid }, shared = {}, H = {}; let pp = {}, sp = {}, t1 = 0, t2 = 0, cb = null;
-    const players = () => { const o = {}; o[sid] = mine; for (const p of room.peers()) { const d = p.presence || {}; if (d._sid && d._sid !== sid) o[d._sid] = d; } return o; };
-    const notify = () => { if (t1) return; t1 = setTimeout(() => { t1 = 0; if (cb) cb({ entities: { players: players() }, shared }); }, 80); };
-    const flush = () => { t2 = 0;
-      if (Object.keys(pp).length) { const p = pp; pp = {}; room.presence(p).catch(() => { }); }
-      if (Object.keys(sp).length) { const s = sp; sp = {}; for (const k in s) room.emit("sh", { f: sid, k, v: s[k] }).catch(() => { }); } };
-    const sched = () => { if (!t2) t2 = setTimeout(flush, 100); };
-    room.presence({ _sid: sid }).catch(() => { });
-    room.on("m", g => { const x = g.data; if (!x || x.f === sid) return; const h = H[x.t]; if (h) h(x.d, x.f); });
-    room.on("sh", g => { const x = g.data; if (!x || x.f === sid) return; shared[x.k] = x.v; notify(); });
-    room.onPeers(c => { notify(); if (c.joined.length && typeof isHost === "function" && isHost()) for (const k in shared) room.emit("sh", { f: sid, k, v: shared[k] }).catch(() => { }); });
-    return { sessionId: sid,
-      me: { set(k, v) { mine[k] = v; pp[k] = v; sched(); notify(); } },
-      setShared(k, v) { shared[k] = v; sp[k] = v; sched(); notify(); },
-      send(t, d) { room.emit("m", { t, d, f: sid }).catch(() => { }); },
-      on(t, fn) { H[t] = fn; }, onState(f) { cb = f; notify(); },
-      onDisconnect() { }, onReconnect() { }, leave() { return Promise.resolve(); } };
+  function join(o) {
+    return new Promise(resolve => {
+      const sid = "p" + uid() + uid(), mine = { _sid: sid }, others = {}, shared = {}, H = {}, dis = [], rec = [];
+      let ws = null, cb = null, t1 = 0, t2 = 0, pp = {}, sp = {}, first = true, done = false, closing = false;
+      const players = () => Object.assign({}, others, { [sid]: mine });
+      const notify = () => { if (t1) return; t1 = setTimeout(() => { t1 = 0; if (cb) cb({ entities: { players: players() }, shared }); }, 80); };
+      const tx = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+      const flush = () => { t2 = 0;
+        if (Object.keys(pp).length) { tx({ k: "pres", p: pp }); pp = {}; }
+        for (const key in sp) tx({ k: "sh", key, v: sp[key] }); sp = {}; };
+      const sched = () => { if (!t2) t2 = setTimeout(flush, 100); };
+      const api = { sessionId: sid,
+        me: { set(k, v) { mine[k] = v; pp[k] = v; sched(); notify(); } },
+        setShared(k, v) { shared[k] = v; sp[k] = v; sched(); notify(); },
+        send(t, d) { tx({ k: "m", t, d }); },
+        on(t, fn) { H[t] = fn; }, onState(f) { cb = f; notify(); },
+        onDisconnect(f) { dis.push(f); }, onReconnect(f) { rec.push(f); },
+        leave() { closing = true; try { ws.close(); } catch (e) { } return Promise.resolve(); } };
+      function open() {
+        try { ws = new WebSocket(WS_URL + "?room=" + encodeURIComponent((o && o.room) || "arena")); } catch (e) { if (!done) { done = true; resolve(null); } return; }
+        ws.onopen = () => { tx({ k: "hello", sid }); tx({ k: "pres", p: mine });
+          if (!first) rec.forEach(f => f()); first = false; if (!done) { done = true; resolve(api); } };
+        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          if (m.k === "snap") { for (const k in m.shared) shared[k] = m.shared[k]; for (const s in m.players) others[s] = m.players[s]; notify(); }
+          else if (m.k === "pres") { others[m.sid] = Object.assign(others[m.sid] || {}, m.p, { _sid: m.sid }); notify(); }
+          else if (m.k === "left") { delete others[m.sid]; notify(); }
+          else if (m.k === "sh") { shared[m.key] = m.v; notify(); }
+          else if (m.k === "m" && H[m.t]) H[m.t](m.d, m.f); };
+        ws.onclose = () => { if (!done) { done = true; resolve(null); return; } if (closing) return; dis.forEach(f => f()); for (const s in others) delete others[s]; notify(); setTimeout(open, 2000); };
+        ws.onerror = () => { };
+      }
+      setTimeout(() => { if (!done) { done = true; resolve(null); } }, 75000);   // le serveur Render gratuit peut mettre ~1 min à se réveiller
+      open();
+    });
   }
   return { join };
 })();

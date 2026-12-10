@@ -33,6 +33,7 @@
   function getText(url) { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status + " " + url); return r.text(); }); }
   async function run() {
     var man = await fetch("manifest.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("manifest " + r.status); return r.json(); });
+    if (man.ws) { try { fetch(man.ws.replace(/^ws/, "http"), { mode: "no-cors", cache: "no-store" }).catch(function () { }); } catch (e) { } }   // réveille le serveur multijoueur pendant le téléchargement
     var cache = null; try { cache = await caches.open(CN); } catch (e) { }
     var list = [["m/" + man.main + ".txt", man.mainSize]].concat(man.blobs.map(function (b) { return ["a/" + b[0] + ".txt", b[1]]; }));
     var total = list.reduce(function (n, x) { return n + x[1]; }, 0), done = 0, got = {}, fromCache = 0, i = 0;
