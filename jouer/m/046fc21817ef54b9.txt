@@ -6655,7 +6655,7 @@ function plCell(cx, cy) {
 function ensureOutside() {
   const px = P.x / TS, pz = P.y / TS;
   if (Math.abs(px - GCX) > 40 || Math.abs(pz - GCZ) > 40) plGround(Math.round(px / GSEG) * GSEG, Math.round(pz / GSEG) * GSEG);
-  const pcx = Math.floor(P.x / CHPX), pcy = Math.floor(P.y / CHPX), R3 = 4; let built = 0;
+  const pcx = Math.floor(P.x / CHPX), pcy = Math.floor(P.y / CHPX), R3 = window.VUE363 ? VUE363.r3 : 4; let built = 0;
   for (let cy = pcy - R3; cy <= pcy + R3; cy++) for (let cx = pcx - R3; cx <= pcx + R3; cx++) {
     if (cx >= 0 && cy >= 0 && (cx + 1) * CHK <= MW && (cy + 1) * CHK <= MH) continue;   // cellule entièrement dans la carte : gérée par les chunks
     const k = cx + "," + cy; if (PLC.has(k) || built >= 6) continue;
@@ -14178,7 +14178,7 @@ function ldPolyErr(p, K, skipId) {   // contrôles communs (client et hôte)
 // ---------- état partagé ----------
 function ldFix(r) {
   const d = { L: [], na: 0 }; if (!r || typeof r !== "object") return d; d.na = Math.floor(ldN(r.na, 0, 1e6, 0));
-  if (Array.isArray(r.L)) for (const l of r.L.slice(0, 200)) {
+  if (Array.isArray(r.L)) for (const l of r.L.slice(0, 600)) {
     if (!l || typeof l.id !== "string" || typeof l.o !== "string" || !Array.isArray(l.p) || l.p.length < 3) continue;
     const o = { id: l.id.slice(0, 16), o: l.o.slice(0, 40), on: String(l.on || "?").slice(0, 24), p: l.p.slice(0, LD_PTS).map(q => [Math.round(+q[0] * 10) / 10 || 0, Math.round(+q[1] * 10) / 10 || 0]), g: Math.floor(ldN(l.g, 0, 1e9, 0)), b: [] };
     if (Array.isArray(l.b)) for (const b of l.b.slice(0, LD_BMAX)) if (Array.isArray(b) && typeof b[0] === "string" && LD_MOD[b[1]]) o.b.push([b[0].slice(0, 12), b[1], Math.round(+b[2]) || 0, Math.round(+b[3]) || 0, (+b[4] | 0) & 3, Math.floor(ldN(b[5], 0, 1e6, 0))]);
@@ -14232,7 +14232,7 @@ function ldTiles(b) {
 function ldRebuildTiles() {
   for (const [k, ch] of LD.orig) { const y = Math.floor(k / PLW) + PY0, x = k - (y - PY0) * PLW + PX0; if (MAP[y] && MAP[y][x] != null) MAP[y][x] = ch; }
   LD.orig.clear(); LD.tiles.clear(); let bb = [1e9, 1e9, -1e9, -1e9];
-  for (const L of LD_WORLD.concat(ldGet().L)) for (const b of L.b) { let T; try { T = ldTiles(b); } catch (e) { console.warn("LD tuiles", e); continue; }
+  for (const L of LD_WORLD.concat(ldGet().L)) for (const b of L.b) { let T; try { const fx = /^w330/.test(L.id), q = fx && (L._tc || (Object.defineProperty(L, "_tc", { value: new Map() }), L._tc)); T = fx && q.get(b) || ldTiles(b); if (fx) q.set(b, T); } catch (e) { console.warn("LD tuiles", e); continue; }
     for (const [x0, z0, ch] of T) { const x = wrapX(x0), y = wrapY(z0), k = ldKey(x, y); if (ch !== "Q" && LD.tiles.get(k) === "Q") continue; LD.tiles.set(k, ch);
       if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y; if (x > bb[2]) bb[2] = x; if (y > bb[3]) bb[3] = y;
       if (x >= 0 && y >= 0 && x < MW && y < MH && MAP[y]) { if (!LD.orig.has(k)) LD.orig.set(k, MAP[y][x]); MAP[y][x] = ch; } } }
@@ -14258,7 +14258,7 @@ function ldShare(K, amt) { const L = ldKings(K), part = Math.floor(amt / L.lengt
 function ldRoyal(K, c) { const V = K[c], R = typeof rsGet === "function" && (c === "s" || c === "w") ? rsGet(K).st[c] : null; return { g: V.tr, w: Math.floor((+V.wd || 0) + (R ? R.b : 0)), s: Math.floor(+V.st || 0) }; }
 function ldBuildErr(L, t, x, z, r, skip, lv) {   // contrôles communs de pose (client et hôte) — v342 : lv = niveau d'une pièce de construction libre
   const M = LD_MOD[t]; if (!M) return "module inconnu";
-  { const fb = M.kind === "fb", nf = L.b.filter(q => LD_MOD[q[1]] && LD_MOD[q[1]].kind === "fb").length, mx = fb ? LD_FBMAX : 80; if (fb ? nf >= mx : L.b.length - nf >= mx) return "trop de " + (fb ? "pièces de construction libre" : "constructions") + " sur ce terrain (" + mx + " au plus)"; }
+  { const fb = M.kind === "fb", nf = L.b.filter(q => LD_MOD[q[1]] && LD_MOD[q[1]].kind === "fb").length, vg = /^vg\d/.test(L.id || ""), mx = fb ? (vg ? 360 : LD_FBMAX) : vg ? 240 : 80; if (fb ? nf >= mx : L.b.length - nf >= mx) return "trop de " + (fb ? "pièces de construction libre" : "constructions") + " sur ce terrain (" + mx + " au plus)"; }
   const [x0, z0, x1, z1] = ldRect(t, x, z, r);
   for (const [a, b] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1], [(x0 + x1) / 2, z0], [(x0 + x1) / 2, z1], [x0, (z0 + z1) / 2], [x1, (z0 + z1) / 2]]) if (!ldIn(L.p, a, b)) return "le module dépasse de ton terrain";
   for (const b of L.b) { if (b[0] === skip) continue; const q = ldRect(b[1], b[2], b[3], b[4]); if (x0 < q[2] && q[0] < x1 && z0 < q[3] && q[1] < z1 && !(window.fbOverlapOk && fbOverlapOk(t, r, lv, b))) return "la place est déjà prise par : " + LD_MOD[b[1]].nm; }
@@ -14270,7 +14270,7 @@ function ldHost(d, from) {
   if (op === "Lclaim" || op === "Lrest") {
     const src = op === "Lrest" ? d.l : d, p = (src && Array.isArray(src.p) ? src.p : []).slice(0, LD_PTS).map(q => [Math.round(+q[0] * 10) / 10, Math.round(+q[1] * 10) / 10]), price = ldPrice(p), rf = op === "Lclaim" ? { g: price } : null;
     if (op === "Lrest" && S.L.some(l => l.id === src.id)) return;
-    if (S.L.filter(l => l.o === pid).length >= LD_PER) return no("tu as déjà " + LD_PER + " terrains", rf);
+    if (S.L.filter(l => l.o === pid && !/^vg\d/.test(l.id)).length >= LD_PER) return no("tu as déjà " + LD_PER + " terrains", rf);
     const err = ldPolyErr(p, K); if (err) return no((op === "Lrest" ? "Ton terrain n'a pas pu être redéposé : " : "") + err, rf);
     const L = { id: op === "Lrest" ? String(src.id).slice(0, 16) : ldId(), o: pid, on: String(d.n || "?").slice(0, 24), p, g: 0, b: [] };
     if (op === "Lrest") { L.g = Math.floor(ldN(src.g, 0, 1e9, 0)); for (const b of (Array.isArray(src.b) ? src.b : []).slice(0, LD_BMAX)) { if (!Array.isArray(b) || !LD_MOD[b[1]]) continue; const nb = [String(b[0]).slice(0, 12), b[1], Math.round(+b[2]) || 0, Math.round(+b[3]) || 0, (+b[4] | 0) & 3, LD_MOD[b[1]].kind === "fb" ? (+b[5] | 0) & 1 : 0]; if (ldBuildErr(L, nb[1], nb[2], nb[3], nb[4], undefined, nb[5])) continue; if (LD_MOD[nb[1]].kind === "arena") nb[5] = S.na++ % LD_AR_MAX; L.b.push(nb); } announce("🚩 Ton domaine a été redéposé sur la carte (" + L.b.length + " construction(s))", from); }
@@ -14379,7 +14379,7 @@ function ldSync(now) {
 }
 function ldRestore(now) {   // mes terrains absents du monde partagé (monde remis à zéro) : redéposés une fois
   if (!save.lands || !LD.t0 || now - LD.t0 < 9000 || !(gotState || offline || !mp)) return; const S = ldGet();
-  for (const id in save.lands) { if (LD.tried[id] > now - 15000 || S.L.some(l => l.id === id)) continue; LD.tried[id] = now; const l = save.lands[id]; if (l && Array.isArray(l.p)) intent("kg", { op: "Lrest", l, n: save.name }); }
+  for (const id in save.lands) { if (/^vg\d/.test(id) || LD.tried[id] > now - 15000 || S.L.some(l => l.id === id)) continue; LD.tried[id] = now; const l = save.lands[id]; if (l && Array.isArray(l.p)) intent("kg", { op: "Lrest", l, n: save.name }); }
 }
 function ldFrame(now, tags, labs) {
   if (typeof save === "undefined" || typeof MAP === "undefined" || !MAP.length) return; if (!LD.t0) LD.t0 = now;
@@ -14413,7 +14413,7 @@ if (typeof interact === "function" && typeof vcrUse === "function") {
 // ---------- modes : revendiquer (piquets) et construire (aperçu) ----------
 const LDH = document.createElement("div"); LDH.id = "ldHint"; LDH.style.cssText = "position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:97;max-width:92vw;padding:8px 14px;border-radius:10px;background:rgba(18,14,8,.88);border:1px solid #c9a25a;color:#f3ead8;font:600 13px system-ui,sans-serif;text-align:center;display:none;pointer-events:none"; document.body.appendChild(LDH);
 function ldStop() { LD.mode = ""; LD.pts = []; LD.cur = null; LDH.style.display = "none"; ldDrop(LD.cl); LD.cl = null; ldDrop(LD.ghost); LD.ghost = null; LD.gk = ""; }
-function ldClaimStart() { ldStop(); if (ldMine().length >= LD_PER) return toast("🚩 Tu as déjà " + LD_PER + " terrains"); LD.mode = "claim"; LDUI.close(); toast("🚩 Marche jusqu'à chaque coin du terrain et appuie sur E (ou clique) pour planter un piquet"); }
+function ldClaimStart() { ldStop(); if (ldMine().filter(l => !/^vg\d/.test(l.id)).length >= LD_PER) return toast("🚩 Tu as déjà " + LD_PER + " terrains"); LD.mode = "claim"; LDUI.close(); toast("🚩 Marche jusqu'à chaque coin du terrain et appuie sur E (ou clique) pour planter un piquet"); }
 function ldClaimAdd() { const x = Math.round(P.x / TS * 10) / 10, z = Math.round(P.y / TS * 10) / 10; if (LD.pts.length >= LD_PTS) return toast("🚩 " + LD_PTS + " piquets au plus : appuie sur Entrée pour acheter"); if (LD.pts.some(q => Math.hypot(q[0] - x, q[1] - z) < 3)) return toast("🚩 Trop près d'un autre piquet (3 m au moins)"); if (!LD_NAT[ldBaseCh(Math.floor(x), Math.floor(z))] || ldAt(x, z)) return toast("🚩 Ce sol n'est pas un terrain vierge"); LD.pts.push([x, z]); LD.gk = ""; try { sfx("block"); } catch (e) { } }
 function ldClaimBuy() {
   const p = LD.pts; if (p.length < 3) return toast("🚩 Il faut au moins 3 piquets"); const err = ldPolyErr(p, getKg()); if (err) return toast("🚫 " + err);
@@ -14488,7 +14488,7 @@ LDUI.toggle = () => { if (LDUI.on) return LDUI.close(); if (LD.mode) ldStop(); L
 LDUI.draw = () => {
   const K = getKg(), mine = ldMine(), px = P.x / TS, pz = P.y / TS, here = ldAt(px, pz), r = save.res || {}, me = crownOf(MYID), kings = ldKings(K);
   let h = `<h3>🏗️ Terrains et construction</h3><p>Ton sac : <b>${save.gold} or</b> · 🪵 <b>${r.w || 0}</b> bois · 🪨 <b>${r.s || 0}</b> pierre <small>(U près d'un arbre ou d'un rocher pour en récolter)</small></p>`;
-  h += `<h4>🚩 Revendiquer un terrain vierge</h4><p>Plante de 3 à ${LD_PTS} piquets autour du terrain voulu : plus il est grand, plus il est cher (<b>${LD_PRIX_M2} or par m²</b>, de ${LD_MIN} à ${LD_MAX.toLocaleString("fr")} m²). L'or est partagé à parts égales entre les <b>${kings.length} Rois</b> (${kings.map(k => k[0]).join(", ")}), dans leur coffre royal. Le terrain doit être vierge : ni route, ni ville, ni autre domaine.</p><button data-l="claim" ${mine.length >= LD_PER ? "disabled" : ""}>🚩 Planter les piquets (${mine.length}/${LD_PER} terrains)</button>`;
+  h += `<h4>🚩 Revendiquer un terrain vierge</h4><p>Plante de 3 à ${LD_PTS} piquets autour du terrain voulu : plus il est grand, plus il est cher (<b>${LD_PRIX_M2} or par m²</b>, de ${LD_MIN} à ${LD_MAX.toLocaleString("fr")} m²). L'or est partagé à parts égales entre les <b>${kings.length} Rois</b> (${kings.map(k => k[0]).join(", ")}), dans leur coffre royal. Le terrain doit être vierge : ni route, ni ville, ni autre domaine.</p><button data-l="claim" ${mine.filter(l => !/^vg\d/.test(l.id)).length >= LD_PER ? "disabled" : ""}>🚩 Planter les piquets (${mine.filter(l => !/^vg\d/.test(l.id)).length}/${LD_PER} terrains)</button>`;
   if (mine.length) { h += `<h4>📜 Tes domaines</h4>`; for (const L of mine) { const c = ldCenter(L.p); h += `<div class="mod"><span class="nm">🚩 ${Math.round(ldArea(L.p)).toLocaleString("fr")} m² · ${L.b.length} construction(s)${L === here ? " · <b style='color:#9fe39f'>tu y es</b>" : " · à " + Math.round(Math.hypot(c[0] - px, c[1] - pz)) + " m"}<small>Coffre du domaine (entrées de crypte) : ${L.g} or</small></span><button data-l="wd:${L.id}" ${L.g > 0 ? "" : "disabled"}>🪙 Retirer</button></div>`; } }
   if (here && here.o === save.pid) {
     h += `<h4>🔨 Construire sur ce terrain</h4>`;
@@ -17674,6 +17674,7 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
 // Distance de vue : la brume, la portée de la caméra, le ciel et le rayon des chunks de terrain suivent le réglage (jamais au golf ni dans les donjons).
 // Résolution du rendu : multiplie la densité de pixels. Herbe : remplace PERF_GRASS. Textures + anticrénelage : au rechargement.
 (() => {
+  const _vp363 = new THREE.Vector3();
   const VD = [0.75, 1, 1.5, 2.2], RS = [0.5, 0.75, 1, 1.5];
   const GR = [[[8, 0.35], [1e9, 0.08]], [[8, 0.7], [22, 0.35], [1e9, 0.15]], [[8, 1], [22, 0.6], [1e9, 0.3]], [[1e9, 1]]];
   const PRE = [{ vd: 0, tq: 0, rs: 1, gr: 0, aa: 0 }, { vd: 1, tq: 1, rs: 2, gr: 1, aa: 1 }, { vd: 1, tq: 2, rs: 2, gr: 2, aa: 1 }, { vd: 2, tq: 3, rs: 2, gr: 3, aa: 1 }];
@@ -17686,13 +17687,16 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
   const _spr = REN.setPixelRatio.bind(REN); REN.setPixelRatio = v => _spr(v * (RS[GFX.rs] || 1));
   const _r = REN.render;
   REN.render = function (sc, cam) {
-    const k = Math.max(VD[GFX.vd] || 1, window.CARDRIVE && CARDRIVE.on ? 4 : 1);   // v348 : en voiture, on voit loin
+    const k = Math.max(VD[GFX.vd] || 1, window.VUE363 && VUE363.riding() ? 4 : 1);   // v348 : en voiture, on voit loin
     if (sc !== SC || cam !== CAM || k === 1 || !SC.fog || !SC.fog.isFog || window.DGON || (typeof perfGolf === "function" && perfGolf()) || (typeof GVW !== "undefined" && GVW.on)) return _r.apply(REN, arguments);
     const n0 = SC.fog.near, f0 = SC.fog.far, ds = DOME.scale.x, dn = DOMEN.scale.x, cf = CAM.far;
-    SC.fog.near = n0 * k; SC.fog.far = f0 * k; if (window.CARDRIVE && CARDRIVE.on && SC.fog.far < 800) { SC.fog.near = Math.max(SC.fog.near, 250); SC.fog.far = 800; }   // v348 : en voiture, vue jusqu'à 800 m CAM.far = Math.max(cf, SC.fog.far * 1.15); if (CAM.far !== cf) CAM.updateProjectionMatrix();
+    SC.fog.near = n0 * k; SC.fog.far = f0 * k; const cn = CAM.near, ride = !!(window.VUE363 && VUE363.riding());
+    if (ride && SC.fog.far < VUE363.far) { SC.fog.near = Math.max(SC.fog.near, VUE363.far * 0.3); SC.fog.far = VUE363.far; }   // v348 / v363 : en voiture, vue jusqu'à 800 m (ville) ou 1 500 m
+    CAM.far = Math.max(cf, SC.fog.far * 1.15); if (ride && CAM.position.distanceTo(_vp363.set(P.x / TS, CAM.position.y, P.y / TS)) > 3.5) CAM.near = Math.max(cn, 0.4);   // plan proche reculé : sinon la route clignote au loin
+    if (CAM.far !== cf || CAM.near !== cn) CAM.updateProjectionMatrix();
     const dsc = Math.max(ds, SC.fog.far * 1.1 / 150); DOME.scale.setScalar(dsc); DOMEN.scale.setScalar(dsc);
     try { return _r.apply(REN, arguments); }
-    finally { SC.fog.near = n0; SC.fog.far = f0; if (CAM.far !== cf) { CAM.far = cf; CAM.updateProjectionMatrix(); } DOME.scale.setScalar(ds); DOMEN.scale.setScalar(dn); }
+    finally { SC.fog.near = n0; SC.fog.far = f0; if (CAM.far !== cf || CAM.near !== cn) { CAM.far = cf; CAM.near = cn; CAM.updateProjectionMatrix(); } DOME.scale.setScalar(ds); DOMEN.scale.setScalar(dn); }
   };
   // ---------- panneau ----------
   const ROWS = [["pre", "Préréglage", ["Basse", "Moyenne", "Haute", "Ultra"]], ["vd", "Distance de vue", ["Courte", "Normale", "Loin", "Très loin"]], ["tq", "Qualité des textures", ["Basse", "Moyenne", "Haute", "Ultra"]],
@@ -33980,6 +33984,8 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   F.push([K4.x0 - 30, K4.z0 - 30, K4.x1 + 30, K4.z1 + 26, 90]);
   F.push([K2.x0 - 30, K2.z0 - 26, K2.x1 + 30, K2.z1 + 30, 90]);
   for (const c of CS) F.push([c.x - 50, c.z - 50, c.x + 50, c.z + 50, 60]);
+  // v364 : grandes portes [x, z, façade (0 S, 1 O, 2 N, 3 E), modèle (1 pierre, 2 bois)] — sol naturel déjà plat
+  for (const g of "-3241,-2817,2,1;2993,5703,0,2;-2856,10089,2,1;-9599,1220,2,2;12352,-3038,2,1;4537,5512,2,2;12193,827,1,1;2557,-6068,2,2;-4796,7997,3,1;10210,-3216,2,2;-9891,-291,2,1;14628,524,2,2;875,10223,2,1;-7251,-2594,2,2;8184,3471,2,1;-1425,6389,0,2;9439,5038,2,1;-2065,5948,0,2;-3554,-6878,2,1;10679,-286,3,2;8220,1159,2,1;9288,2596,1,2;8424,8305,3,1;3110,8076,1,2;3672,7220,1,1;-4050,-303,3,2;-215,-8667,3,1;-5341,-6077,1,2;173,10696,2,1;8832,-1745,2,2;3036,-7266,2,1;11647,-2525,2,2;447,-9566,3,1;-3716,3952,1,2;8929,-7200,1,1;-3426,-4299,3,2;-5217,7264,0,1;14571,2498,2,2;-536,-6092,1,1;-9030,-609,2,2;3954,-4411,2,1;12417,5589,1,2;-3452,8811,1,1;-3951,1646,0,2;9591,-410,1,1;14458,3218,2,2;11446,2458,2,1;-3984,819,0,2;4158,-2974,3,1;9124,6698,2,2;3977,8781,0,1;-5459,-1906,1,2;7449,10706,2,1;-2521,7475,0,2;4546,-6381,2,1;-5454,-2947,2,2;9103,926,3,1;5060,10147,3,2;-4185,-8075,2,1;8303,-3007,1,2;6281,6036,2,1;-8757,-2236,2,2;8350,4968,2,1;943,-3905,2,2;11382,-745,1,1;13651,2979,3,2;-7670,2040,0,1;2676,-8084,2,2;677,5369,1,1;4926,7545,3,2;-30041,-2952,2,1;-35348,10251,0,2;-17659,11873,3,1;16896,2956,2,2;14244,11847,2,1;36887,10752,0,2;41298,-2028,2,1;38970,7452,1,2;-36876,2410,0,1;35126,11542,2,2;27413,11900,0,1;16821,5945,3,2;-8174,10742,2,1;34226,6312,3,2;21313,3453,3,1;-34141,11565,1,2;25060,9123,0,1;42997,5972,0,2;-24934,-78,1,1;33114,3884,1,2;25830,10539,1,1;-44509,701,2,2;-13521,7517,3,1;18461,9536,1,2;15765,3789,0,1;-42642,4909,1,2;22049,7386,3,1;27408,2862,0,2;45794,12674,0,1;-29394,9489,0,2;-36157,7494,0,1;8838,9225,1,2;-40316,939,2,1;-13904,12261,0,2;31505,1732,1,1;-8907,7371,0,2;-33051,12850,2,1;-31314,11886,2,2;31399,10260,1,1;-15090,12823,3,2;-39496,10282,0,1;-21816,63,0,2;-25653,8377,1,1;-7643,7520,3,2;16793,526,0,1;42943,268,3,2;14236,5204,3,1;16753,7998,0,2;25768,613,2,1;3812,12785,0,2;-44341,8867,0,1;-25521,10990,2,2;13593,10194,3,1;-19185,106,3,2;-10169,-2128,2,1;38752,201,3,2;19266,349,3,1;-29034,4532,0,2;10787,-2004,3,1;-3476,7444,1,2;-14318,-692,0,1;-33613,3738,0,2;-4671,12836,2,1;-38429,-610,0,2;32424,-981,1,1;36478,4348,0,2;798,12062,3,1;26808,9292,0,2;-15698,856,3,1;17561,9707,0,2;-27176,-12341,0,1;-4648,10667,1,2;14671,-12605,3,1;-25910,-1857,3,2;-15338,-2760,3,1;4432,-16587,0,2;45236,3865,1,1;15531,18835,3,2;-41173,17681,1,1;33555,-12622,3,2;38911,-9143,3,1;-29499,-5043,3,2;26229,13874,1,1;33328,17468,2,2;22969,-6416,3,1;-40712,12090,2,2;25809,-4754,2,1;16006,-2369,0,2;-3296,16858,1,1;7409,-12317,2,2;1198,-16545,3,1;14674,-6984,3,2;-22696,18069,0,1;-28472,-16002,2,2;-45449,-4499,3,1;-7467,-15130,0,2;23648,643,0,1;34077,2599,2,2;10911,11158,1,1;-21332,-6563,3,2;18044,-3454,0,1;-45434,15477,1,2;42875,10183,1,1;20337,-11653,2,2;-16507,-953,0,1;-22581,15011,1,2;-31729,-6544,2,1;21750,-3478,2,2;-41685,-1899,2,1;19428,-10368,2,2;-7320,-447,3,1;21352,13339,0,2;-1490,-4917,2,1;-44527,-11352,1,2;45515,-9873,3,1;-19949,-3716,0,2;-9113,-17382,0,1;5438,-10985,3,2;-40949,-16948,0,1;8728,15455,2,2;-45488,-1071,3,1;15142,10275,1,2;25854,-11270,3,1;29343,13749,1,2;8603,-9992,3,1;37456,-5746,1,2;28603,8776,3,1;41103,14931,0,2;-38330,-6154,3,1;46121,-15080,0,2;46294,18405,0,1;12337,-15160,1,2;36281,1665,3,1;39398,-3690,3,2;39403,1726,1,1;29421,-14902,2,2;-8817,-13278,2,1;9414,-12567,0,2;43803,13076,3,1;-7560,-5301,1,2;-43492,-14534,1,1;-28594,-1044,0,2;38168,-12930,0,1;-3428,-16353,0,2;12432,17636,0,1;41988,8196,2,2;-9554,12267,2,1;44777,-176,3,2;16153,13587,2,1;-43546,11797,3,2;3735,15914,2,1;41070,-9249,2,2;-11242,11130,1,1;-26767,14724,3,2;43758,-3651,0,1;40494,19265,0,2;11375,-7645,1,1;-12104,-8252,3,2;13364,-1037,2,1;20677,-8929,0,2;-22050,11555,2,1;25355,6334,1,2;-14186,-6029,2,1;18180,11097,0,2;-15087,-11332,0,1;-1918,12991,1,2;34138,-4715,0,1;25931,16538,3,2;37359,-14641,0,1;-11424,16151,2,2;-18459,-8234,1,1;-27320,-7214,2,2;30069,-6676,2,1;36285,-9123,3,2;43102,20252,1,1;32600,-9225,3,2;-34487,8583,1,1;-27796,-4793,2,2;21529,20189,2,1;42982,-6158,3,2;24343,-8009,3,1;-12889,888,3,2;38570,19767,1,1;15878,-10218,0,2;-18212,14002,2,1;28916,-11472,1,2;33083,-7221,0,1;-1640,19061,2,2;6679,-17358,1,1;-42023,-6004,3,2;43643,-13612,1,1;-30174,-10855,1,2;28140,-8505,3,1;-27176,12868,0,2;-39912,3904,2,1;-5141,-4567,2,2;-39952,-14755,2,1;7141,18809,1,2;-36221,16040,2,1;31247,-16485,0,2;23345,14314,2,1;-33963,-10066,0,2;-5155,-11249,3,1;-29933,-17980,2,2;-33013,17146,1,1;-34457,-14299,2,2;37888,12729,2,1;46229,-5128,2,2;-28627,12056,0,1;33956,18967,0,2;-20135,-10822,1,1;22489,-10714,3,2;2561,18102,1,1;-8524,-9380,1,2;-23193,-6227,0,1;19220,-5332,1,2;-44170,-7255,3,1;16072,-8514,1,2;22501,18940,0,1;168,-13473,2,2;25004,-802,3,1;3445,-18526,2,2;-39191,-17550,3,1;9968,19101,0,2;45371,7738,1,1;7810,12579,2,2;684,14094,1,1;-13620,-2686,2,2;-2982,14163,1,1;40234,-5373,0,2;-36007,-7726,0,1;-1108,11587,1,2;23045,-1845,2,1;28632,-16550,3,2;-1540,-2681,0,1;-35086,-2372,0,2;45655,-2942,1,1;31915,20141,3,2;-45078,-9124,3,1;-23878,-11018,3,2;26725,17920,0,1;-11131,-4072,0,2;45372,-17656,2,1;-32376,-341,0,2;-18373,1860,1,1;41409,1656,1,2;-35441,-37,1,1;-25651,-15752,2,2;-32303,-2141,1,1;20945,9239,0,2".split(";")) { const [x, z, r, m] = g.split(",").map(Number); CS.push({ x, z, r, gate: m, i: CS.length, x0: x - 27, z0: z - 27, road: 0 }); }
   // test rapide « pas d'arbre ici » (grille de 64 m)
   const CL = new Set(), ck = (i, j) => i * 100003 + j;
   for (const r of F) for (let i = Math.floor((r[0] - 8) / 64); i <= Math.floor((r[2] + 8) / 64); i++) for (let j = Math.floor((r[1] - 8) / 64); j <= Math.floor((r[3] + 8) / 64); j++) CL.add(ck(i, j));
@@ -35153,7 +35159,8 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   if (typeof ldWinter === "function") { const _lw = ldWinter; ldWinter = function (x, z) { const w = winterAt(x, z); return w >= 0 ? !!w : _lw.apply(this, arguments); }; }
   // ---------- 100 châteaux ----------
   { const CB = [];
-    for (const c of CSTS) { let ok = true; for (const [dx, dz] of [[0, 0], [54, 0], [0, 54], [54, 54], [27, 27]]) if (!NATOK(c.x0 + dx, c.z0 + dz)) ok = false; c.ok = ok; if (!ok) continue;
+    for (const c of CSTS) { let ok = true; for (const [dx, dz] of [[0, 0], [54, 0], [0, 54], [54, 54], [27, 27]]) if (!NATOK(c.x0 + dx, c.z0 + dz)) ok = false; if (c.gate) ok = true; c.ok = ok; if (!ok) continue;
+      if (c.gate) { CB.push(["vg" + c.i, "vgate" + c.gate, c.x - (c.r & 1 ? 7 : 22), c.z - (c.r & 1 ? 22 : 7), c.r]); continue; }   // v364
       CB.push(["c330_" + c.i, "lux_donjon", c.x0, c.z0, c.r]); }
     LD_WORLD.push({ id: "w330c", o: "", on: "Châteaux sauvages", anm: "des châteaux", world: 1, g: 0, p: [[0, 0], [1, 0], [1, 1]], b: CB }); }
   H3.K4V = K4V; H3.K2V = K2V;
@@ -35181,7 +35188,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
         if (inK2(X, Z)) return "🚩 Royaume des Deux Bannières" + (BG.on ? " — bataille en cours" : "");
         if (X > K4.x0 - 60 && X < K4.x1 + 60 && Z > K4.z1 && Z < K4.z1 + 70) return "🅿️ Entrée des Quatre Couronnes";
         if (X > K2.x0 - 60 && X < K2.x1 + 60 && Z < K2.z0 && Z > K2.z0 - 50) return "🎟️ Entrée des Deux Bannières";
-        const c = castleAt(X, Z); if (c) return "🏰 " + c.nm + (S3().cst[c.i] ? " (à toi)" : ""); } catch (e) { }
+        const c = castleAt(X, Z); if (c) { const e = c.gate && window.VGATE && VGATE.owner(c); return (c.gate ? "🏯 " : "🏰 ") + c.nm + (S3().cst[c.i] ? " (à toi)" : e ? " (à " + e[1] + ")" : ""); } } catch (e) { }
       return _zn.apply(this, arguments); }; }
   // les PNJ de ces lieux ne sortent pas de leur enceinte
   const zoneK4 = (x, z) => inK4(x, z), zoneK2 = (x, z) => inK2(x, z);
@@ -35300,7 +35307,10 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   // =============================================================================================================
   const CN = ["Corbenoire", "Hautepierre", "Valombre", "Roquefort", "Morneval", "Grisaille", "Pierrelune", "Sombreval", "Aigremont", "Ferrecloche", "Brumefeu", "Cendrebourg", "Ombrelac", "Fiergarde", "Noirmont", "Ronceval",
     "Châtelroc", "Brisecœur", "Givremont", "Loupnoir", "Montfaucon", "Rochebrune", "Sanglier", "Tourmente", "Vautour", "Ébène", "Faucongris", "Glacepierre", "Haute-Lande", "Malbois"];
-  CSTS.forEach((c, i) => { c.nm = "Château de " + CN[i % CN.length] + (i >= CN.length ? " " + ["II", "III", "IV", "V"][Math.floor(i / CN.length) - 1] : ""); });
+  const GN4 = ["Aubeclair", "Brumelande", "Cormeilles", "Drakmont", "Estrevigne", "Falkenor", "Grandcerf", "Hurlevent", "Isembard", "Jarnac", "Karadoc", "Lormont", "Malepierre", "Nordelune", "Orgemont", "Pontcorbeau", "Quintefeuille", "Rudelande", "Solmarais", "Trempefer", "Ursaval", "Valdoré", "Westrelande", "Yvrelune", "Zéphyr", "Boisrobert", "Clairgué", "Duresne", "Froidmanteau", "Guetteloup", "Hautecombe", "Merlebois"],
+    GS4 = ["", "-le-Haut", "-le-Vieux", "-les-Bois", "-sur-Roche", "-la-Grise", "-la-Forte", "-aux-Loups", "-du-Levant", "-du-Ponant"];
+  let gn4 = 0;
+  CSTS.forEach((c, i) => { if (c.gate) { const q = gn4++, n = GN4[q % 32]; c.nm = "Porte " + (/^[AEIOUYÉH]/.test(n) ? "d'" : "de ") + n + GS4[Math.floor(q / 32) % 10]; return; } c.nm = "Château de " + CN[i % CN.length] + (i >= CN.length ? " " + ["II", "III", "IV", "V"][Math.floor(i / CN.length) - 1] : ""); });
   const castleAt = (x, z) => { for (const c of CSTS) if (c.ok && Math.abs(dxw(x - c.x)) < 40 && Math.abs(z - c.z) < 40) return c; return null; };
   const CQ = { act: null, units: [], last: 0 };
   const EXP = 7 * DAY;   // v332 : plus d'expiration — sert seulement à plafonner les revenus accumulés en ton absence (7 jours)
@@ -35308,7 +35318,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   // v332 : gardes de ton château = fiches sauvegardées (s.cst[i].g) : nom, graine, équipement, capacités (0 à 2)
   function cstRecs(c) {
     const o = S3().cst[c.i]; if (!o) return null; if (Array.isArray(o.g) && o.g.length === 15) return o.g;
-    const nm = c.nm.replace("Château de ", ""), g = [];
+    const nm = c.nm.replace(/^(Château de |Porte de |Porte d')/, ""), g = [];
     g.push({ id: "c" + c.i + "_0", ci: c.i, k: 0, boss: 1, nm: "Seigneur de " + nm, seed: ri(1, 999999), l: 27, hpK: 8, dmgK: 1.35, eq: {}, sp: [{ si: 4, w: 50 }, { si: 7, w: 50 }] });
     for (let k = 1; k < 15; k++) g.push({ id: "c" + c.i + "_" + k, ci: c.i, k, nm: GN2[ri(0, GN2.length - 1)] + " de " + nm, seed: ri(1, 999999), l: 27, hpK: 1.3, eq: {}, sp: [{ si: [2, 4, 5, 6, 7][ri(0, 4)], w: 100 }] });
     o.g = g; persist(); return g;
@@ -35316,23 +35326,24 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
   function cstSpawn(c) {
     const mine = cstOwned(c.i), team = mine ? "me" : "c" + c.i, r = c.r, X = c.x0, Z = c.z0, list = [], R = mine ? cstRecs(c) : null;
     const zok = (x, z) => Math.abs(dxw(x - c.x)) < 75 && Math.abs(z - c.z) < 75;
-    const th = keepPt(X, Z, r, 27, 46);
+    const GP = c.gate && window.VGATE ? VGATE : null, th = GP ? GP.pt(c, 0, -17) : keepPt(X, Z, r, 27, 46);
     const rec = (k, o) => { if (!R) return o; const g = R[k]; return Object.assign(o, { gd: g.id, seed: g.seed, nm: g.nm, eq: g.eq, sp: (g.sp || []).filter(q => q.si).map(q => ({ si: q.si, w: q.w })) }); };
-    const bossU = mkUnit(rec(0, { team, cst: c.i, boss: 1, x: th.x, z: th.z, l: 27, lk: LOOKS.warlord ? "warlord" : "king", col: 0x2a2a2a, nm: "Seigneur de " + c.nm.replace("Château de ", ""), lc: "#ffb070", hpK: 8, dmgK: 1.35, ag: 20, leash: 26, zoneOk: zok, sp: [{ si: 4, w: 40 }, { si: 7, w: 40 }, { si: 3, w: 20 }], noLoot: 1, always: 0, onDie: cstDie, face: faceDir(r) }));
+    const bossU = mkUnit(rec(0, { team, cst: c.i, boss: 1, x: th.x, z: th.z, l: 27, lk: LOOKS.warlord ? "warlord" : "king", col: 0x2a2a2a, nm: "Seigneur de " + c.nm.replace(/^(Château de |Porte de |Porte d')/, ""), lc: "#ffb070", hpK: 8, dmgK: 1.35, ag: 20, leash: 26, zoneOk: zok, sp: [{ si: 4, w: 40 }, { si: 7, w: 40 }, { si: 3, w: 20 }], noLoot: 1, always: 0, onDie: cstDie, face: faceDir(r) }));
     list.push(bossU);
-    for (let k = 0; k < 14; k++) { const p = k < 6 ? (() => { const a = k / 6 * 2 * PI; return { x: th.x + Math.cos(a) * 5, z: th.z + Math.sin(a) * 5 }; })() : k < 10 ? keepPt(X, Z, r, 15 + (k - 6) * 8, 60) : keepPt(X, Z, r, [4, 50, 4, 50][k - 10], [62, 62, -6, -6][k - 10]);
-      const f = freeNear(p.x, p.z, 0.5); list.push(mkUnit(rec(k + 1, { team, cst: c.i, x: f.x, z: f.z, l: 27, col: 0x3a3a3a, nm: "Garde de " + c.nm.replace("Château de ", ""), lc: "#ffb3a0", hpK: 1.3, ag: 24, leash: 40, zoneOk: zok, sp: Math.random() < 0.5 ? [{ si: [2, 4, 5, 6, 7][ri(0, 4)], w: 100 }] : null, onDie: cstDie, face: faceDir(r) }))); }
+    for (let k = 0; k < 14; k++) { const p = GP && k >= 6 ? GP.pt(c, ...[[-7, 10], [7, 10], [-13, -8], [13, -8], [-3, 14], [3, 14], [-17, 5], [17, 5]][k - 6]) : k < 6 ? (() => { const a = k / 6 * 2 * PI; return { x: th.x + Math.cos(a) * 5, z: th.z + Math.sin(a) * 5 }; })() : k < 10 ? keepPt(X, Z, r, 15 + (k - 6) * 8, 60) : keepPt(X, Z, r, [4, 50, 4, 50][k - 10], [62, 62, -6, -6][k - 10]);
+      const f = freeNear(p.x, p.z, 0.5); list.push(mkUnit(rec(k + 1, { team, cst: c.i, x: f.x, z: f.z, l: 27, col: 0x3a3a3a, nm: "Garde de " + c.nm.replace(/^(Château de |Porte de |Porte d')/, ""), lc: "#ffb3a0", hpK: 1.3, ag: 24, leash: 40, zoneOk: zok, sp: Math.random() < 0.5 ? [{ si: [2, 4, 5, 6, 7][ri(0, 4)], w: 100 }] : null, onDie: cstDie, face: faceDir(r) }))); }
     if (mine) for (const u of list) u.lc = "#9dff9d";
     return list;
   }
   function cstDie(u, killer) {
-    const c = CSTS[u.cst]; if (!c || cstOwned(c.i)) return;
-    if (U.some(o => o.cst === c.i && o.h > 0 && o.team !== "me")) { if (u.boss) toast("💀 Le " + u.nm + " est tombé ! Élimine les derniers gardes pour prendre le château."); return; }
+    const c = CSTS[u.cst]; if (!c || cstOwned(c.i)) return; if (c.gate && window.VGATE) VGATE.attacked(c);
+    if (U.some(o => o.cst === c.i && o.h > 0 && o.team !== "me")) { if (u.boss) toast("💀 Le " + u.nm + " est tombé ! Élimine les derniers gardes pour prendre " + (c.gate ? "la porte." : "le château.")); return; }
     // tous tombés : le château est à toi, ses gardes et son seigneur reviennent en amis
-    const s = S3(), now = Date.now(); s.cst[c.i] = { v: now, pay: now }; cstRecs(c); persist();
+    const s = S3(), now = Date.now(); s.cst[c.i] = { v: now, pay: now }; cstRecs(c); if (c.gate && window.VGATE) VGATE.captured(c); persist();
     try { const slot = SLOTS[ri(0, SLOTS.length - 1)], it = makeItem(slot, 27, true); withRarity(it, rarRoll(3)); addItem(it); toast("💀 Butin du Seigneur : " + itemName(it) + " (niv 27)"); } catch (e) { }
     try { sfx("lvl"); gainXpShared(Math.round(xpGain(save.lvl, 27) * 8)); } catch (e) { }
     setTimeout(() => { removeUnits(o => o.cst === c.i); if (CQ.act === c) CQ.units = cstSpawn(c); }, 2500);
+    if (c.gate) return toast("🏯 La " + c.nm + " est à toi, avec le terrain autour (160 × 160 m) ! Appuie sur Z pour y construire palissades, murs et maisons. Ses gardes reviennent à tes côtés (E : équiper). Revenus : 500 or, 50 bois et 50 pierre par jour (20 min). Attention : un autre joueur peut la reprendre, avec ton village.");
     toast("🏰 " + c.nm + " est à toi, et le reste jusqu'à ce qu'un autre joueur le prenne ! Ses gardes reviennent à tes côtés : parle-leur (E) pour les équiper avec tes objets et choisir leurs capacités. Revenus : 500 or, 50 bois et 50 pierre par jour (20 min).");
   }
   function cstTick(now) {
@@ -35341,14 +35352,14 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     let g = 0, w = 0, st = 0;
     for (const k in s.cst) { const o = s.cst[k]; if (now - o.pay > EXP) o.pay = now - EXP; const n = Math.floor((now - o.pay) / DAY);
       if (n > 0) { g += 500 * n; w += 50 * n; st += 50 * n; o.pay += n * DAY; } }
-    if (g) { save.gold += g; const R = save.res || (save.res = { w: 0, s: 0 }); R.w = (R.w || 0) + w; R.s = (R.s || 0) + st; persist(); toast("🏰 Revenus de tes châteaux : +" + fmt(g) + " or, +" + w + " bois, +" + st + " pierre"); }
+    if (g) { save.gold += g; const R = save.res || (save.res = { w: 0, s: 0 }); R.w = (R.w || 0) + w; R.s = (R.s || 0) + st; persist(); toast("🏰 Revenus de tes châteaux et portes : +" + fmt(g) + " or, +" + w + " bois, +" + st + " pierre"); }
     // château le plus proche : PNJ présents à moins de 300 m
     let best = null, bd = 300; for (const c of CSTS) { if (!c.ok) continue; const d = Math.hypot(dxw(c.x - p.x), c.z - p.z); if (d < bd) { bd = d; best = c; } }
     if (CQ.act && (!best || best !== CQ.act) && Math.hypot(dxw(CQ.act.x - p.x), CQ.act.z - p.z) > 420) { removeUnits(o => o.cst === CQ.act.i); CQ.act = null; }
-    if (best && !CQ.act && !window.DGON) { CQ.act = best; CQ.units = cstSpawn(best); if (!cstOwned(best.i)) toast("🏰 " + best.nm + " : gardes et Seigneur niveau 27. Tue-les tous pour prendre le château."); }
+    if (best && !CQ.act && !window.DGON) { CQ.act = best; CQ.units = cstSpawn(best); if (!cstOwned(best.i)) toast(best.gate ? (() => { const e = window.VGATE && VGATE.owner(best); return "🏯 " + best.nm + (e ? " (à " + e[1] + ")" : "") + " : gardes et Seigneur niveau 27. Tue-les tous pour prendre la porte" + (e ? " et son village." : " et pouvoir construire autour."); })() : "🏰 " + best.nm + " : gardes et Seigneur niveau 27. Tue-les tous pour prendre le château."); }
     if (best && bd < 60 && s.cst[best.i]) s.cst[best.i].v = now;
   }
-  H3.CQ = CQ; H3.castleAt = castleAt; H3.cstRecs = cstRecs;
+  H3.CQ = CQ; H3.cstSpawn = cstSpawn; H3.castleAt = castleAt; H3.cstRecs = cstRecs;
 
   // =============================================================================================================
   // 7) GARDES ROYAUX ET GUERRES ENTRE ROIS
@@ -35603,13 +35614,14 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
         g.fillStyle = "#5a5048"; g.fillRect(PX(v.cx - 27), PY(v.cz - 27), 54 * S, 54 * S); label(g, "🏰", PX(v.cx), PY(v.cz), 50 * S); label(g, i ? "🔴 Écarlate" : "🔵 Azur", PX(v.cx), PY(v.vz0 + 40), 36 * S); });
       label(g, "🎟️ 🗿", PX(K2.gateX), PY(K2.z0 - 30), 34 * S); label(g, "🚩 ROYAUME DES DEUX BANNIÈRES", PX((K2.x0 + K2.x1) / 2), PY(K2.z1 + 70), 54 * S, "#ffd94a"); }); }
   function cstMats() { if (GL.mats) return GL.mats; const mk = (col, ic) => new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, g => { g.beginPath(); g.arc(64, 64, 54, 0, 6.2832); g.fillStyle = col; g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke(); g.font = "64px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ic, 64, 68); }), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 });
-    return GL.mats = { foe: mk("#8a1c1c", "🏰"), mine: mk("#d4af37", "🏰") }; }
+    return GL.mats = { foe: mk("#8a1c1c", "🏰"), mine: mk("#d4af37", "🏰"), gfoe: mk("#5b2a86", "🏯"), goth: mk("#1c5f9a", "🏯"), gmine: mk("#d4af37", "🏯") }; }
+  const cstMat = (c, M) => c.gate ? (cstOwned(c.i) ? M.gmine : window.VGATE && VGATE.owner(c) ? M.goth : M.gfoe) : cstOwned(c.i) ? M.mine : M.foe;
   if (typeof bbGlobeLayers === "function") { const _bgl = bbGlobeLayers; bbGlobeLayers = function (grp, tileDir, V, RW, nb) { _bgl(grp, tileDir, V, RW, nb);
       try { GL.td = tileDir; GL.V = V; GL.RW = RW; GL.nb = nb; GL.grp = grp;
         GL.k4 = new THREE.Mesh(geoPlane(K4.x0 - 200, K4.z0 - 200, K4.x1 + 200, K4.z1 + 200, tileDir, V, RW), nb(new THREE.MeshBasicMaterial({ map: k4Tex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))); grp.add(GL.k4); GL.k4sig = S3().k4.join("");
         grp.add(new THREE.Mesh(geoPlane(K2.x0 - 150, K2.z0 - 150, K2.x1 + 150, K2.z1 + 150, tileDir, V, RW), nb(new THREE.MeshBasicMaterial({ map: k2Tex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }))));
         const M = cstMats(); GL.cst = [];
-        for (const c of CSTS) { if (!c.ok) continue; const R = 160, m = new THREE.Mesh(geoPlane(c.x - R, c.z - R, c.x + R, c.z + R, tileDir, V, RW, 1.00001), nb(cstOwned(c.i) ? M.mine : M.foe)); m.userData.c = c; grp.add(m); GL.cst.push(m); }
+        for (const c of CSTS) { if (!c.ok) continue; const R = 160, m = new THREE.Mesh(geoPlane(c.x - R, c.z - R, c.x + R, c.z + R, tileDir, V, RW, 1.00001), nb(cstMat(c, M))); m.userData.c = c; grp.add(m); GL.cst.push(m); }
         globeWar(); } catch (e) { logE("carte", e); } }; }
   function globeWar() { if (!GL.grp) return; const w = S3().war;
     if (GL.war) { GL.grp.remove(GL.war); GL.war.geometry.dispose(); GL.war = null; }
@@ -35619,7 +35631,7 @@ window.CAR323 = {"sport":{"dims":[2.257,1.236,4.534],"mats":[{"n":"_0098_DodgerB
     GL.grp.add(GL.war); GL.warKey = w.place.x + "," + w.place.z; }
   function globeTick(now) {
     if (!GL.grp) return; const s = S3(), M = cstMats();
-    for (const m of GL.cst) { const want = cstOwned(m.userData.c.i) ? M.mine : M.foe; if (m.material !== want) m.material = want; }
+    for (const m of GL.cst) { const want = cstMat(m.userData.c, M); if (m.material !== want) m.material = want; }
     if (GL.k4 && GL.k4sig !== s.k4.join("")) { GL.k4sig = s.k4.join(""); const old = GL.k4.material.map; GL.k4.material.map = k4Tex(); GL.k4.material.needsUpdate = true; if (old) old.dispose(); }
     const w = s.war, key = w && w.place && (w.st === "wait" || w.st === "fight") ? w.place.x + "," + w.place.z : "";
     if ((GL.warKey || "") !== key) { GL.warKey = ""; globeWar(); }
@@ -37320,6 +37332,224 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
       if (e && e.g) { e.mv = 0; e.spd = 0; e.g.position.y = g.position.y - 0.04; seatIn(e, g, seat.S); e.g.visible = true; }
       return e; }; }
   window.VOIT362 = { RC, PS, myCars, carOf, passengerOf, nearMateCar, getOut };
+})();
+
+
+// ===================== v363 : VOIR LOIN EN VOITURE =====================
+// Conducteur ou passager : la brume et la caméra vont à 1 500 m hors de la ville (800 m en ville), un sol lointain (grille de 16 m)
+// prolonge le sol du joueur (qui s'arrête à 160 m), et la courbure de la planète est adoucie (sinon l'horizon cache la route à 300 m).
+// Code : VUE363.k (0 = à pied, 1 = en voiture), VUE363.far (portée en m, lue par REN.render), VUE363.mesh (sol lointain).
+(function () {
+  if (typeof THREE === "undefined" || typeof PLANET === "undefined" || typeof GMAT === "undefined") return;
+  const V = window.VUE363 = { k: 0, far: 800, mesh: null, c: [1e9, 1e9], r3: 4, err: 0, ms: 0 };
+  const ST = 16, N = 208, HALF = N * ST / 2, FLAT = 8, uN = { value: new THREE.Vector4(1e9, 1e9, 0, 0) }, uC = { value: new THREE.Vector2(1e9, 1e9) };
+  const riding = () => !window.DGON && !!((window.CARDRIVE && CARDRIVE.on) || (window.VOIT362 && VOIT362.PS && VOIT362.PS.on));
+  V.riding = riding;
+  function build() {
+    const g = new THREE.PlaneGeometry(N * ST, N * ST, N, N).rotateX(-Math.PI / 2), n = g.attributes.position.count;
+    V.off = Float32Array.from(g.attributes.position.array);
+    g.setAttribute("aSand", new THREE.BufferAttribute(new Float32Array(n), 1)); g.setAttribute("aSnow", new THREE.BufferAttribute(new Float32Array(n), 1));
+    const m = new THREE.MeshStandardMaterial({ map: GTEX, color: 0xffffff, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }); m.userData.hillN = true;
+    m.onBeforeCompile = function v363Far(sh) { GMAT.__o(sh); sh.uniforms.uN3 = uN; sh.uniforms.uC3 = uC; sh.uniforms.uM3 = { value: new THREE.Vector2(MW, MH) };
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aSnow;\nvarying float vSnow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSnow = aSnow;");
+      // trou là où le sol détaillé existe : carré du sol proche (hors carte) ou chunks de la carte
+      sh.fragmentShader = sh.fragmentShader.replace("void main() {", "uniform vec4 uN3;\nuniform vec2 uC3;\nuniform vec2 uM3;\nvarying float vSnow;\nvoid main() {\n { bool im = vWXZ.x > 0.0 && vWXZ.y > 0.0 && vWXZ.x < uM3.x && vWXZ.y < uM3.y; vec2 d3 = abs(vWXZ - (im ? uC3 : uN3.xy)); if (max(d3.x, d3.y) < (im ? 56.0 : 158.0)) discard; }")
+        .replace("#include <lights_physical_fragment>", "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.88, 0.93), vSnow);\n#include <lights_physical_fragment>"); };
+    V.mesh = new THREE.Mesh(g, m); V.mesh.frustumCulled = false; V.mesh.visible = false; V.mesh.renderOrder = -1; SC.add(V.mesh);
+  }
+  // déplacement du sol lointain : les biomes sont calculés par petits paquets (2 500 points par image), puis tout est posé d'un coup
+  let job = null;
+  function move(cx, cz, all) {
+    if (!job) { const n = V.off.length / 3; job = { cx, cz, i: 0, a: new Float32Array(n), b: new Float32Array(n) }; }
+    const o = V.off, n = job.a.length, e = all ? n : Math.min(n, job.i + 2500);
+    for (; job.i < e; job.i++) { const i = job.i, b = plBiome(Math.round(job.cx + o[i * 3]), Math.round(job.cz + o[i * 3 + 2])); job.a[i] = b === "d" ? 1 : 0; job.b[i] = b === "*" ? 1 : 0; }
+    if (job.i < n) return;
+    const t = V.mesh.geometry.attributes, p = t.position, u = t.uv; t.aSand.array.set(job.a); t.aSnow.array.set(job.b);
+    for (let i = 0; i < n; i++) { const x = job.cx + o[i * 3], z = job.cz + o[i * 3 + 2], k = i * 3; p.array[k] = x; p.array[k + 1] = -0.3; p.array[k + 2] = z; u.array[i * 2] = x / GS; u.array[i * 2 + 1] = z / GS; }
+    p.needsUpdate = u.needsUpdate = t.aSand.needsUpdate = t.aSnow.needsUpdate = true; V.c = [job.cx, job.cz]; job = null;
+  }
+  function tick(dt) {
+    const on = riding(), golf = typeof GVW !== "undefined" && GVW.on, q = Math.min(1, dt * 1.2);
+    V.k += ((on && !golf ? 1 : 0) - V.k) * q; if (!on && V.k < 0.004) V.k = 0;
+    PLANET.uPR.value = PLANET.R / (1 - V.k * (1 - 1 / FLAT));
+    const px = P.x / TS, pz = P.y / TS, city = px > 0 && pz > 0 && px < MW && pz < MH;
+    V.far += ((city ? 800 : 1500) - V.far) * q; V.r3 = on && !city ? 8 : 4;
+    const show = on && !golf; if (show && !V.mesh) build();
+    if (!V.mesh) return; V.mesh.visible = show; if (!show) return;
+    const dm = Math.max(Math.abs(px - V.c[0]), Math.abs(pz - V.c[1]));
+    if (dm > 600) job = null;   // téléportation ou montée en voiture : tout de suite
+    if (job || dm > 120) { const t0 = performance.now(); move(Math.round(px / ST) * ST, Math.round(pz / ST) * ST, dm > 600); V.ms = performance.now() - t0; V.mx = dm > 600 ? 0 : Math.max(V.mx || 0, V.ms); }
+    uN.value.set(GCX, GCZ, 0, 0); uC.value.set((Math.floor(P.x / CHPX) + 0.5) * CHK, (Math.floor(P.y / CHPX) + 0.5) * CHK);
+  }
+  const _u = update; update = function (dt, now) { const r = _u.apply(this, arguments); try { tick(Math.min(0.1, dt || 0.016)); } catch (e) { if (V.err++ < 3) console.warn("VUE363", e); } return r; };
+})();
+
+
+// ===================== v364 : GRANDES PORTES À CAPTURER (320, partout sur la planète) =====================
+// Même système que les petits châteaux (gardes, Seigneur, revenus, réapparition : H330, cstSpawn / cstDie / cstTick) : ce sont des entrées
+// en plus dans H330.CSTS (c.gate = 1 pierre, 2 bois). Emplacements : emplacements.txt (calculés une fois, sol naturel et plat).
+// Bâtiment : modules « vgate1 / vgate2 » (hors du menu de construction). Passage de 8 m, murs de côté où accrocher palissades et remparts.
+// En ligne : getKg().vg = { k: [pid, nom, date] } = à qui est chaque porte. Prendre une porte donne son terrain de 160 × 160 m (domaine « vg<k> »)
+// avec tout ce qui est construit dessus ; un autre joueur qui tue gardes + Seigneur prend la porte ET le terrain.
+(function () {
+  const H3 = window.H330; if (!H3 || typeof LD_MOD === "undefined" || typeof VGB === "undefined") return;
+  const PI = Math.PI, TS0 = TS, GT = H3.CSTS.filter(c => c.gate), NC = H3.CSTS.length - GT.length, VG = window.VGATE = { GT, err: 0, t0: 0, tried: {}, sig: "", alert: {} };
+  const W = 44, D = 14, LAND = { hw: 80, front: 25, back: 135 };
+  const gateK = c => c.i - NC, gateOf = k => GT[k];
+  for (const k of [1, 2]) Object.defineProperty(LD_MOD, "vgate" + k, { enumerable: false, configurable: true, writable: true, value: { nm: k === 1 ? "Grande porte de pierre" : "Grande porte de bois", ic: "🏯", w: W, d: D, or: 0, b: 0, p: 0, kind: "vgate", gt: k } });
+  // repère local : u = gauche → droite vu de face, v = vers l'extérieur (façade)
+  const AX = r => r === 0 ? [[1, 0, 0], [0, 0, 1]] : r === 1 ? [[0, 0, 1], [-1, 0, 0]] : r === 2 ? [[-1, 0, 0], [0, 0, -1]] : [[0, 0, -1], [1, 0, 0]];
+  const toW = (cx, cz, r, u, v) => { const [U, N] = AX(r); return [cx + U[0] * u + N[0] * v, cz + U[2] * u + N[2] * v]; };
+  const toL = (cx, cz, r, x, z) => { const [U, N] = AX(r), a = x - cx, b = z - cz; return [a * U[0] + b * U[2], a * N[0] + b * N[2]]; };
+  VG.pt = (c, u, v) => { const p = toW(c.x, c.z, c.r, u, v); return { x: p[0], z: p[1] }; };
+  const solid = (g, u, v) => { const a = Math.abs(u), b = Math.abs(v); if (a > 22) return false;
+    if (g === 1) return Math.hypot(a - 10, v) < 5.5 || (a > 4 && a < 10 && b < 4) || (a >= 14 && b < 1.1);
+    return (a > 4.2 && a < 13 && b < 4.2) || (a >= 13 && b < 1.1); };
+  // ---------- tuiles ----------
+  const TC = new Map();
+  { const _lt = ldTiles; ldTiles = function (b) { const M = LD_MOD[b[1]]; if (!M || M.kind !== "vgate") return _lt.apply(this, arguments);
+      let T = TC.get(b[0]); if (T) return T; T = [];
+      const [x0, z0, x1, z1] = ldRect(b[1], b[2], b[3], b[4]), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      for (let z = z0 - 6; z < z1 + 6; z++) for (let x = x0 - 6; x < x1 + 6; x++) { const [u, v] = toL(cx, cz, b[4], x + 0.5, z + 0.5);
+        if (solid(M.gt, u, v)) T.push([x, z, "Q"]); else if (Math.abs(u) < 4.5 && Math.abs(v) < 11) T.push([x, z, "p"]); else { const g = LD_GR[ldBaseCh(x, z)]; if (g) T.push([x, z, g]); } }
+      TC.set(b[0], T); return T; }; }
+  // ---------- géométrie ----------
+  const CLO = [VC.red, VC.blue, VC.green, VC.wine, VC.teal, VC.black];
+  function flagOn(g, F, u, y, v, col) { g.fbox("timber", F, u - 0.07, y, v - 0.07, u + 0.07, y + 4.2, v + 0.07, { grain: 1 }); g.sphere("gold", F, u, y + 4.15, v, 0.13, { seg: 8 });
+    for (let i = 0; i < 4; i++) { const a = u + 0.07 + i * 0.55, s = i % 2 ? 0.12 : -0.12; g.fbox("cloth", F, a, y + 2.75 + i * 0.07, v + s - 0.02, a + 0.57, y + 4.0 - i * 0.07, v + s + 0.02, { col }); } }
+  function drape(g, F, u, y0, y1, v, w, col, sg) {   // bannière plaquée sur un mur : drap, liseré doré, blason
+    const c0 = v, c1 = v + sg * 0.05; g.fbox("timber", F, u - w / 2 - 0.2, y1, v - 0.02, u + w / 2 + 0.2, y1 + 0.14, v + sg * 0.16, { grain: 1 });
+    g.fbox("cloth", F, u - w / 2, y0 + 0.5, c0, u + w / 2, y1, c1, { col }); for (const s of [-1, 1]) g.fbox("cloth", F, u + s * w / 2 - (s > 0 ? 0.14 : 0), y0 + 0.5, c1, u + s * w / 2 + (s < 0 ? 0.14 : 0), y1, c1 + sg * 0.015, { col: VC.gold });
+    for (const s of [-1, 1]) g.fbox("cloth", F, u + s * w / 4 - w / 4 + 0.05, y0, c0, u + s * w / 4 + w / 4 - 0.05, y0 + 0.5, c1, { col });
+    const m = (y0 + y1) / 2 + 0.2, Z = c1 + sg * 0.02; g.fbox("cloth", F, u - 0.12, m - 0.7, c1, u + 0.12, m + 0.7, Z, { col: VC.gold }); g.fbox("cloth", F, u - 0.45, m + 0.1, c1, u + 0.45, m + 0.34, Z, { col: VC.gold }); }
+  function torch(g, F, u, y, v, sg) { g.fbox("iron", F, u - 0.05, y, v, u + 0.05, y + 0.1, v + sg * 0.45); g.lathe("iron", F, u, y, v + sg * 0.45, [[0.06, 0], [0.17, 0.35]], { seg: 8, cap: 0 }); g.fire(F, u, y + 0.3, v + sg * 0.45, 0.5, 0.9, [1, 0.8, 0.55]); }
+  function crenels(g, k, F, u0, u1, y, v0, v1, col, sn) { const n = Math.max(2, Math.round((u1 - u0) / 1.5)), s = (u1 - u0) / n; for (let i = 0; i < n; i++) { const a = u0 + i * s + s * 0.18, b = a + s * 0.64; g.fbox(k, F, a, y, v0, b, y + 0.85, v1, { col }); if (sn) g.fbox("snow", F, a - 0.03, y + 0.85, v0 - 0.03, b + 0.03, y + 0.97, v1 + 0.03); } }
+  function skinOf(o) { const b = plBiome(Math.round(o.cx), Math.round(o.cz)), r = vrRnd((o.cx * 31 + o.cz * 17) | 0), q = r(), w = b === "*", d = b === "d", t = 0.88 + r() * 0.2;
+    return { w, d, r, st: w ? "ashlar" : d ? (q < 0.6 ? "sandst" : "ashlar") : q < 0.4 ? "ashlar" : q < 0.75 ? "stone" : "brick", col: w ? [0.86 * t, 0.91 * t, t] : d ? [t, 0.9 * t, 0.74 * t] : q < 0.2 ? [0.72 * t, 0.76 * t, 0.7 * t] : [t, t, t * 0.97],
+      tr: w ? [0.95, 0.98, 1.05] : [0.82, 0.8, 0.77], roof: w ? "slate" : d ? "clay" : q < 0.5 ? "slate" : "clay", cl: CLO[Math.floor(r() * CLO.length)] }; }
+  function gateStone(g, F, S) {
+    const k = S.st, o = { col: S.col }, tr = { col: S.tr }, H = 12;
+    for (const s of [-1, 1]) {   // deux grosses tours rondes
+      const u = s * 10; g.lathe(k, F, u, 0, 0, [[6.0, -0.6], [5.75, 1.2], [5.25, 2.6], [5.1, 12.2], [5.75, 13.2], [5.75, 14.1], [5.15, 14.1], [5.15, 13.2]], { seg: 28, cap: 0, col: S.col });
+      g.lathe(k, F, u, 2.5, 0, [[5.4, 0], [5.4, 0.32], [5.2, 0.32]], { seg: 28, cap: 0, col: S.tr }); g.lathe(k, F, u, 8.2, 0, [[5.12, 0], [5.3, 0.1], [5.3, 0.35], [5.12, 0.45]], { seg: 28, cap: 0, col: S.tr });
+      g.lathe("plank", F, u, 13.2, 0, [[5.2, 0], [0, 0]], { seg: 20, cap: 0, inside: 1 });
+      for (let i = 0; i < 14; i++) { const t = i / 14 * 2 * PI, K = vFrot(F, t, u, 0, 0); g.fbox(k, K, -0.75, 14.1, 5.15, 0.75, 15.0, 5.75, o); if (S.w) g.fbox("snow", K, -0.78, 15.0, 5.12, 0.78, 15.12, 5.78);   // créneaux
+        g.fbox(k, K, -0.28, 12.1, 4.95, 0.28, 13.0, 5.7, tr); }   // corbeaux
+      for (const y of [4.6, 9.4]) for (const a of [-0.75, 0, 0.75, PI - 0.5, PI + 0.5]) { const K = vFrot(F, a + s * 0.15, u, y, 0); g.fbox("dark", K, -0.13, 0, 4.9, 0.13, 1.5, 5.16, { col: [0.12, 0.11, 0.1] }); g.fbox(k, K, -0.36, 1.5, 4.9, 0.36, 1.75, 5.24, tr); g.fbox(k, K, -0.36, -0.2, 4.9, 0.36, 0, 5.24, tr); }
+      for (let i = 0; i < 8; i++) { const t = (i + 0.5) / 8 * 2 * PI, K = vFrot(F, t, u, 0, 0); g.fbox("timber", K, -0.12, 13.2, 3.6, 0.12, 16.6, 3.84, { grain: 1 }); }   // lanterne de bois sous le toit
+      g.lathe(S.roof, F, u, 16.5, 0, [[4.9, 0], [3.3, 2.0], [0.02, 7.2]], { seg: 24, cap: 0 }); g.lathe("timber", F, u, 16.4, 0, [[0, 0], [4.85, 0.08]], { seg: 24, cap: 0, inside: 1 });
+      if (S.w) g.lathe("snow", F, u, 17.05, 0, [[4.5, 0], [3.2, 1.6], [0.02, 6.75]], { seg: 24, cap: 0 });
+      flagOn(g, F, u, 23.2, 0, S.cl); }
+    for (const sg of [-1, 1]) {   // corps de porte, en deux parois + voûte
+      for (const s of [-1, 1]) g.fbox(k, F, s * 4, -0.6, 0, s * 6.2, H, sg * 4, o);
+      const n = 18; for (let i = 0; i < n; i++) { const a = -4 + i * 8 / n, b = a + 8 / n, m = Math.abs((a + b) / 2), y = 4.2 + Math.sqrt(Math.max(0, 16 - m * m)) * 0.72; g.fbox(k, F, a, y, 0, b, H, sg * 4, o); }
+      for (let i = 0; i <= 12; i++) { const t = PI * i / 12, K = vFtilt(F, t - PI / 2, Math.cos(t) * 4.15, 4.2 + Math.sin(t) * 3.05, 0); g.fbox(k, K, -0.46, -0.25, sg * 3.9, 0.46, i === 6 ? 1.05 : 0.75, sg * (i === 6 ? 4.45 : 4.28), tr); }   // claveaux
+      for (const s of [-1, 1]) { g.fbox(k, F, s * 3.85, -0.4, sg * 3.9, s * 4.75, 4.2, sg * 4.28, tr); g.fbox(k, F, s * 3.7, 3.9, sg * 3.9, s * 4.95, 4.25, sg * 4.42, tr); }
+      g.fbox(k, F, -5.6, 8.4, sg * 4, 5.6, 8.75, sg * 4.25, tr);
+      for (let i = 0; i < 8; i++) { const a = -4.9 + i * 1.4; g.fbox(k, F, a - 0.2, H - 0.9, sg * 4, a + 0.2, H, sg * 4.85, tr); }
+      g.fbox(k, F, -5.6, H, sg * 4.2, 5.6, H + 1.1, sg * 4.9, o); crenels(g, k, F, -5.6, 5.6, H + 1.1, Math.min(sg * 4.2, sg * 4.9), Math.max(sg * 4.2, sg * 4.9), S.col, S.w);
+      for (const u of [-2.6, 0, 2.6]) { g.fbox("glow", F, u - 0.35, 9.3, sg * 4, u + 0.35, 10.7, sg * 4.03, { col: [1.0, 0.62, 0.22] }); g.fbox("iron", F, u - 0.03, 9.3, sg * 4.03, u + 0.03, 10.7, sg * 4.08); g.fbox(k, F, u - 0.5, 10.7, sg * 4, u + 0.5, 10.95, sg * 4.2, tr); g.fbox(k, F, u - 0.5, 9.05, sg * 4, u + 0.5, 9.3, sg * 4.2, tr); }
+      for (const s of [-1, 1]) { drape(g, vF(F.o[0], 0, F.o[2], F.U, F.N), s * 10, 5.6, 11.6, sg * 5.32, 2.2, S.cl, sg); torch(g, F, s * 5.35, 4.9, sg * 4.2, sg); } }
+    g.fbox("plank", F, -6, H - 0.05, -4.2, 6, H + 0.06, 4.2);
+    for (let a = -3.75; a <= 3.8; a += 0.75) g.fbox("iron", F, a - 0.06, 5.6, 2.9, a + 0.06, 8, 3.02, { col: [1.5, 1.5, 1.6] }); for (const y of [5.8, 6.5]) g.fbox("iron", F, -3.9, y, 2.86, 3.9, y + 0.12, 3.06, { col: [1.5, 1.5, 1.6] });   // herse relevée
+    for (const s of [-1, 1]) { g.fbox("plank", F, s * 3.98, 0.05, -3.5, s * 3.74, 4.3, 0.3, { vert: 1 }); for (const y of [0.8, 2.2, 3.6]) g.fbox("iron", F, s * 3.74, y, -3.5, s * 3.68, y + 0.22, 0.3); }   // vantaux ouverts
+    wings(g, F, S, k, 14.5, 5.4);
+    pave(g, F, S, 11);
+  }
+  function wings(g, F, S, k, u0, H) { for (const s of [-1, 1]) { const a = s * u0, b = s * 22; g.fbox(k, F, a, -0.6, -0.8, b, H, 0.8, { col: S.col }); g.fbox(k, F, a, -0.6, -1.0, b, 0.7, 1.0, { col: S.tr });
+      for (const v of [-1, 1]) crenels(g, k, F, Math.min(a, b), Math.max(a, b), H, v < 0 ? -0.8 : 0.4, v < 0 ? -0.4 : 0.8, S.col, S.w);
+      g.fbox(k, F, s * 21.2, -0.6, -1.1, s * 22, H + 1.3, 1.1, { col: S.tr }); if (S.w) g.fbox("snow", F, s * 21.15, H + 1.3, -1.15, s * 22.05, H + 1.45, 1.15); } }
+  function pave(g, F, S, L) { g.fbox(S.w ? "cobsnow" : "cobble", F, -3.9, -0.3, -L, 3.9, 0.05, L, { skip: "b" }); for (const s of [-1, 1]) for (const v of [-1, 1]) { g.lathe("iron", F, s * 5.6, 0, v * (L - 2.6), [[0.12, 0], [0.1, 0.9], [0.5, 1.1], [0.55, 1.4]], { seg: 10, cap: 0 }); g.fire(F, s * 5.6, 1.3, v * (L - 2.6), 1.1, 1.7, [1, 0.8, 0.5]); } }
+  function pyr(g, k, F, u, y, hw, hd, h, o) { const P = (a, b, c) => vP(F, u + a, y + b, c), S0 = VR_SC[k] || [2, 2], T = P(0, h, 0), C = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
+    for (let i = 0; i < 4; i++) { const a = C[i], b = C[(i + 1) % 4], w = Math.hypot(b[0] - a[0], b[1] - a[1]), l = Math.hypot(h, i % 2 ? hw : hd), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], nh = [0, 1, 2].map(q => F.U[q] * m[0] + F.N[q] * m[1] + (q === 1 ? 1 : 0));
+      g.tri(k, P(a[0], 0, a[1]), P(b[0], 0, b[1]), T, [[0, 0], [w / S0[0], 0], [w / 2 / S0[0], l / S0[1]]], o && o.col, nh); }
+    g.fbox("timber", F, u - hw, y - 0.16, -hd, u + hw, y, hd); }
+  function gateWood(g, F, S) {
+    const k = S.st, r = S.r, wd = S.d ? [1.25, 1.1, 0.9] : S.w ? [0.8, 0.8, 0.85] : [0.95, 0.85, 0.75], T = { grain: 1, col: wd }, rf = S.w ? "shingle" : S.d ? "thatch" : r() < 0.5 ? "shingle" : "thatch";
+    for (const s of [-1, 1]) { const u = s * 8.6, a = u - 4.2, b = u + 4.2;
+      g.fbox(k, F, a - 0.25, -0.6, -4.3, b + 0.25, 0.8, 4.3, { col: S.tr }); g.fbox(k, F, a, 0.8, -4.05, b, 4.4, 4.05, { col: S.col }); g.fbox(k, F, a - 0.12, 4.4, -4.2, b + 0.12, 4.7, 4.2, { col: S.tr });   // base de pierre
+      g.fbox("plank", F, a + 0.15, 4.7, -3.9, b - 0.15, 10.2, 3.9, { vert: 1, col: wd });   // étage en planches
+      for (const x of [a + 0.15, u, b - 0.15]) for (const v of [-1, 1]) g.fbox("timber", F, x - 0.2, 4.7, v * 3.8, x + 0.2, 10.2, v * 4.08, T);
+      for (const v of [-2, 2]) for (const x of [a, b]) g.fbox("timber", F, x - 0.02, 4.7, v - 0.2, x + (x < u ? 0.3 : -0.3), 10.2, v + 0.2, T);
+      for (const y of [4.7, 7.3, 9.9]) for (const v of [-1, 1]) g.fbox("timber", F, a + 0.1, y, v * 3.82, b - 0.1, y + 0.32, v * 4.12, T);
+      for (const v of [-1, 1]) for (const q of [-1, 1]) { const K = vFtilt(F, q * 0.9, u + q * 2 - q * 1.35, q > 0 ? 5.0 : 7.1, 0); g.fbox("timber", K, 0, -0.13, v * 3.85, 2.7, 0.13, v * 4.05, T); }
+      for (const v of [-1, 1]) { g.fbox("glow", F, u - 0.4, 7.9, v * 3.95, u + 0.4, 9.3, v * 4.0 , { col: [1, 0.6, 0.2] }); g.fbox("timber", F, u - 0.55, 7.75, v * 3.95, u - 0.4, 9.45, v * 4.14, T); g.fbox("timber", F, u + 0.4, 7.75, v * 3.95, u + 0.55, 9.45, v * 4.14, T); }
+      g.fbox("plank", F, a - 0.9, 10.2, -4.9, b + 0.9, 10.45, 4.9, { col: wd });   // chemin de guet en encorbellement
+      for (const v of [-1, 1]) { g.fbox("plank", F, a - 0.9, 10.45, v * 4.75, b + 0.9, 11.5, v * 4.9, { vert: 1, col: wd }); for (const q of [-1, 1]) { const x = q < 0 ? a - 0.9 : b + 0.75; g.fbox("plank", F, x, 10.45, -4.9, x + 0.15, 11.5, 4.9, { vert: 1, col: wd }); g.fbox("timber", F, u + q * 4.3 - 0.16, 10.45, v * 4.3 - 0.16, u + q * 4.3 + 0.16, 13.4, v * 4.3 + 0.16, T); } }
+      pyr(g, rf, F, u, 13.4, 5.9, 5.9, 4.6); if (S.w) { pyr(g, "snow", F, u, 13.75, 5.6, 5.6, 4.4); }
+      flagOn(g, F, u, 17.7, 0, S.cl);
+      for (const v of [-1, 1]) { drape(g, F, u, 1.3, 7.0, v * 4.15, 2.0, S.cl, v); torch(g, F, s * 4.9, 3.5, v * 4.06, v);
+        for (const q of [-1, 1]) { const K = vFpitch(F, v > 0 ? 0 : PI, u + q * 2.7, 2.7, v * 4.12); const C = { o: K.o, U: F.U, V: [F.N[0] * v, 0, F.N[2] * v], N: [0, 1, 0] }; g.lathe("plank", C, 0, 0, 0, [[0.62, 0], [0.62, 0.1], [0.2, 0.18], [0, 0.28]], { seg: 16, cap: 0, col: [0.7, 0.55, 0.45] }); g.lathe("iron", C, 0, 0.02, 0, [[0.68, 0], [0.68, 0.12], [0.58, 0.12]], { seg: 16, cap: 0 }); } } }   // boucliers ronds
+    for (const v of [-3, 3]) { for (const s of [-1, 1]) g.lathe("timber", F, s * 3.95, 0, v, [[0.42, -0.5], [0.4, 7.4]], { seg: 10, cap: 0, col: wd });   // portique de rondins
+      const K = { o: vP(F, -6.4, 7.3, v), U: F.V, V: F.U, N: F.N }; g.lathe("timber", K, 0, 0, 0, [[0.5, 0], [0.5, 12.8]], { seg: 10, cap: 3, col: wd });
+      for (const s of [-1, 1]) { const Q = vFtilt(F, s > 0 ? PI * 0.75 : PI * 0.25, s * 3.8, 5.2, v); g.fbox("timber", Q, 0, -0.16, -0.16, 2.5, 0.16, 0.16, T); } }
+    g.fbox("plank", F, -4.6, 7.7, -3.6, 4.6, 7.9, 3.6, { col: wd });
+    for (const v of [-1, 1]) { g.fbox("plank", F, -4.6, 7.9, v * 3.45, 4.6, 9.0, v * 3.6, { vert: 1, col: wd }); for (const u of [-2.6, 0, 2.6]) g.fbox("timber", F, u - 0.13, 7.9, v * 3.4, u + 0.13, 11.0, v * 3.65, T); }
+    { const P = (a, b, c) => vP(F, a, b, c), S0 = VR_SC[rf] || [3, 3];   // toit à deux pans au-dessus du passage
+      for (const v of [-1, 1]) for (const [m, dy] of S.w ? [[rf, 0], ["snow", 0.14]] : [[rf, 0]]) g.quad(m, P(-5, 10.7 + dy, v * 4.5), P(5, 10.7 + dy, v * 4.5), P(5, 13.2 + dy, 0), P(-5, 13.2 + dy, 0), [[0, 0], [10 / S0[0], 0], [10 / S0[0], 5 / S0[1]], [0, 5 / S0[1]]], null, [F.N[0] * v, 1, F.N[2] * v]);
+      for (const v of [-1, 1]) g.quad("plank", P(-5, 10.64, v * 4.5), P(5, 10.64, v * 4.5), P(5, 13.14, 0), P(-5, 13.14, 0), [[0, 0], [4, 0], [4, 2], [0, 2]], [0.6, 0.55, 0.5], [0, -1, 0]); }
+    for (const s of [-1, 1]) g.fbox("plank", F, s * 4.1, 0.05, -2.8, s * 3.85, 5.2, 0.9, { vert: 1, col: wd });
+    for (const s of [-1, 1]) for (let u = 13; u < 22; u += 0.52) { const h = 4.6 + r() * 0.5, c = 0.85 + r() * 0.25; g.lathe("timber", F, s * (u + 0.2), 0, 0, [[0.29, -0.5], [0.28, h], [0.02, h + 0.65]], { seg: 7, cap: 0, col: wd.map(q => q * c) }); }   // palissade haute
+    for (const s of [-1, 1]) { for (const y of [1.4, 3.6]) g.fbox("timber", F, s * 12.8, y, -0.5, s * 22, y + 0.25, -0.28, T); for (const q of [14.5, 17.5, 20.5]) { const K = vFpitch(F, 0.5, s * q, 0, -2.0); g.fbox("timber", K, -0.13, -0.3, -0.13, 0.13, 3.7, 0.13, T); } }
+    pave(g, F, S, 11);
+  }
+  { const _lm = ldMount; ldMount = function (o) { const M = LD_MOD[o.t]; if (!M || M.kind !== "vgate") return _lm.apply(this, arguments);
+      o.grp = new THREE.Group(); const [U, N] = AX(o.b[4]), F = vF(o.cx, 0, o.cz, U, N), g = new VGB(), S = skinOf(o);
+      (M.gt === 1 ? gateStone : gateWood)(g, F, S); g.build(o.grp);
+      o.grp.traverse(q => { q.updateMatrix(); q.matrixAutoUpdate = false; }); o.grp.updateMatrixWorld(true); SC.add(o.grp); }; }
+
+  // ---------- à qui est chaque porte (partagé en ligne) ----------
+  const vgFix = r => { const d = {}; if (r && typeof r === "object") for (const k in r) { const e = r[k]; if (gateOf(k) && Array.isArray(e) && typeof e[0] === "string" && e[0]) d[+k] = [e[0].slice(0, 40), String(e[1] || "?").slice(0, 24), Math.floor(+e[2]) || 0]; } return d; };
+  { const _kf = kgFix; kgFix = function (k) { const d = _kf.apply(this, arguments); d.vg = vgFix(k && k.vg); return d; }; }
+  const vget = K => { K = K || getKg(); if (!K.vg || typeof K.vg !== "object") K.vg = {}; return K.vg; };
+  VG.owner = c => c && c.gate ? vget()[gateK(c)] || null : null;
+  const cst = () => (save.h330 && save.h330.cst) || {}, mineG = c => !!cst()[c.i];
+  function landPoly(c, q) { const L = LAND, a = q || 1; return [[-L.hw * a, L.front], [L.hw * a, L.front], [L.hw * a, -L.back * a], [-L.hw * a, -L.back * a]].map(p => toW(c.x, c.z, c.r, p[0], p[1]).map(v => Math.round(v))); }
+  VG.landPoly = landPoly;
+  function hostCap(d, from) {
+    const K = H.kg, G = vget(K), S = ldGet(K), k = Math.floor(+d.k), c = gateOf(k), pid = pidOf(from); if (!c || !pid) return;
+    const e = G[k], nm = String(d.n || "?").slice(0, 24), id = "vg" + k; let t = Math.floor(+d.t) || 0;
+    if (d.rest) { if (e && e[0] !== pid && e[2] >= t) return; t = Math.min(t, Date.now()); } else t = Math.max(Date.now(), e ? e[2] + 1 : 0);
+    if (!e || e[0] !== pid) { G[k] = [pid, nm, t]; if (!d.rest) announce("🏯 " + nm + " a capturé la " + c.nm + (e ? " (prise à " + e[1] + ")" : "") + " !"); }
+    let L = S.L.find(l => l.id === id);
+    if (!L) { for (const q of [1, 0.6, 0.35]) { const p = landPoly(c, q); if (S.L.some(l => ldCross(p, l.p))) continue; L = { id, o: pid, on: nm, p, g: 0, b: [] }; break; }
+      if (L) { if (d.l && Array.isArray(d.l.b)) { L.g = Math.floor(ldN(d.l.g, 0, 1e9, 0));
+            for (const b of d.l.b.slice(0, LD_BMAX)) { if (!Array.isArray(b) || !LD_MOD[b[1]] || LD_MOD[b[1]].kind === "vgate") continue; const M = LD_MOD[b[1]], nb = [String(b[0]).slice(0, 12), b[1], Math.round(+b[2]) || 0, Math.round(+b[3]) || 0, (+b[4] | 0) & 3, M.kind === "fb" ? (+b[5] | 0) & 1 : 0]; if (ldBuildErr(L, nb[1], nb[2], nb[3], nb[4], undefined, nb[5])) continue; if (M.kind === "arena") nb[5] = S.na++ % LD_AR_MAX; L.b.push(nb); } }
+        S.L.push(L); } }
+    else if (L.o !== pid) { L.o = pid; L.on = nm; }   // le village suit la porte
+    kgDirty = true;
+  }
+  const zoneHit = p => GT.find(c => { const q = landPoly(c); return ldCross(p, q); });
+  { const _hk = hostKgIntent; hostKgIntent = function (type, d, from) {
+      if (type === "kg" && d && d.op === "VGcap") { if (H && H.kg) try { hostCap(d, from); } catch (e) { console.warn("VGATE hôte", e); } return; }
+      if (type === "kg" && d && d.op === "Lclaim" && Array.isArray(d.p) && H && H.kg) { let c = null; try { c = zoneHit(d.p); } catch (e) { } if (c) { ldGive(from, { g: ldPrice(d.p), msg: "🚫 Ce terrain touche celui de la " + c.nm + " : capture-la pour construire autour — remboursé" }); return; } }
+      return _hk.apply(this, arguments); }; }
+  { const _cb = ldClaimBuy; ldClaimBuy = function () { let c = null; try { if (LD.pts.length >= 3) c = zoneHit(LD.pts); } catch (e) { } if (c) return toast("🏯 Ce terrain touche celui de la " + c.nm + " : capture-la (gardes + Seigneur) et tu pourras construire autour"); return _cb.apply(this, arguments); }; }
+  // le passage de la porte reste libre (sinon personne ne pourrait la reprendre)
+  { const _be = ldBuildErr; ldBuildErr = function (L, t, x, z, r) { const m = /^vg(\d+)$/.exec(L && L.id || ""), c = m && gateOf(+m[1]);
+      if (c && LD_MOD[t] && LD_MOD[t].kind !== "path") { const q = ldRect(t, x, z, r), a = toW(c.x, c.z, c.r, -4, -13), b = toW(c.x, c.z, c.r, 4, 16);
+        if (q[0] < Math.max(a[0], b[0]) && q[2] > Math.min(a[0], b[0]) && q[1] < Math.max(a[1], b[1]) && q[3] > Math.min(a[1], b[1])) return "le passage de la grande porte doit rester libre"; }
+      return _be.apply(this, arguments); }; }
+
+  // ---------- capture (appelé par H330 quand tous les gardes et le Seigneur sont tombés) ----------
+  VG.captured = c => { const o = cst()[c.i]; if (!o) return; o.pend = Date.now(); VG.capT = Date.now(); VG.sig = c.i + "|me"; intent("kg", { op: "VGcap", k: gateK(c), n: save.name }); };
+  VG.attacked = c => { const e = VG.owner(c), now = Date.now(); if (!e || e[0] === save.pid || (VG.alert[c.i] || 0) > now - 60000) return; VG.alert[c.i] = now;
+    for (const id in ST.entities.players) if (id !== MYID && pidOf(id) === e[0]) announce("⚔️ " + save.name + " attaque ta " + c.nm + " !", id); };
+  function lose(c, e) { const s = cst(); delete s[c.i]; if (save.lands) delete save.lands["vg" + gateK(c)]; markSave(); toast("💥 " + e[1] + " t'a pris la " + c.nm + " et le village autour. Retourne tuer les gardes et le Seigneur pour la reprendre !"); }
+  function sync() {
+    if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return; const now = Date.now(); if (!VG.t0) VG.t0 = now;
+    if (now - VG.t0 < 9000 || !(gotState || offline || !mp)) return;
+    const G = vget(), s = cst();
+    for (const k in G) { const c = gateOf(k), e = G[k], o = c && s[c.i]; if (!c) continue;
+      if (e[0] === save.pid) { if (!o) { (save.h330.cst || (save.h330.cst = {}))[c.i] = { v: now, pay: now, ct: e[2] }; markSave(); } else if (o.ct !== e[2] || o.pend) { o.ct = e[2]; delete o.pend; markSave(); } }
+      else if (o) { if (o.pend) { if (now - o.pend > 6000 && now - (VG.tried[k] || 0) > 6000) { VG.tried[k] = now; if (now - o.pend < 60000) intent("kg", { op: "VGcap", k: +k, n: save.name }); else if (e[2] >= o.pend) lose(c, e); else intent("kg", { op: "VGcap", k: +k, n: save.name, rest: 1, t: o.pend }); } } else if (e[2] > (o.ct || 0)) lose(c, e); else if (now - (VG.tried[k] || 0) > 15000) { VG.tried[k] = now; intent("kg", { op: "VGcap", k: +k, n: save.name, rest: 1, t: o.ct }); } } }
+    for (const i in s) { const c = H3.CSTS[i]; if (!c || !c.gate) continue; const k = gateK(c); if (G[k] || now - (VG.tried[k] || 0) < 15000 || (s[i].pend && now - s[i].pend < 6000)) continue; VG.tried[k] = now;   // monde remis à zéro : je redépose ma porte et son village
+      const l = save.lands && save.lands["vg" + k]; intent("kg", { op: "VGcap", k, n: save.name, rest: 1, t: s[i].ct || s[i].pend || s[i].v, l: l ? { g: l.g, b: l.b } : null }); }
+    // la porte où je suis a changé de camp : ses gardes changent aussi
+    const a = H3.CQ.act; if (a && a.gate) { const e = G[gateK(a)], sg = a.i + "|" + (mineG(a) ? "me" : e ? e[0] : ""); if (VG.sig !== sg) { const same = VG.sig.startsWith(a.i + "|"); VG.sig = sg; if (same && now - (VG.capT || 0) > 5000) { H3.removeUnits(u => u.cst === a.i); setTimeout(() => { if (H3.CQ.act === a) H3.CQ.units = H3.cstSpawn(a); }, 2500); } } } else VG.sig = "";
+  }
+  VG.sync = sync; VG.host = hostCap;
+  setInterval(() => { try { sync(); } catch (e) { if (VG.err++ < 3) console.warn("VGATE", e); } }, 1000);
 })();
 
 </script>
