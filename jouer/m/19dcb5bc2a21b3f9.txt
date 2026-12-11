@@ -37215,6 +37215,113 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
   window.SECOURS = { S, snap, all, prune, findLost, LOST, restoreChar, importFile, open, close, collect, kvGet, kvSet, W };
 })();
 
+
+// ===== v362 : voitures des joueurs visibles en multijoueur + place passager pour les membres du groupe =====
+// Publie « cr » = mes voitures [[modèle, couleurs, x, z, cap, conduite 0/1], ...] (garées ou en route) et « ps » = la voiture où je suis passager.
+// Chez les autres : chaque voiture est construite avec CONCESSION.makeCar, sa position lissée ; le conducteur est assis au volant,
+// le passager sur le siège de droite. E près de la voiture d'un membre de ton groupe : monter / descendre.
+(function () {
+  if (!window.CONCESSION || typeof ent !== "function") return;
+  const C = window.CONCESSION, TD = C.TD, TSX = typeof TS !== "undefined" ? TS : 32;
+  const SEAT = { sian: [-0.37, 0.30, 0.18], countach: [-0.37, 0.30, 0.18], gt: [-0.37, 0.30, 0.18], sport: [-0.37, 0.30, 0.18], concept: [-0.42, 0.34, 0.05] };
+  const PSEAT = { sian: [0.37, 0.30, 0.18], countach: [0.37, 0.30, 0.18], gt: [0.37, 0.30, 0.18], sport: [0.37, 0.30, 0.18], concept: [0.42, 0.34, 0.05] };
+  const VS = new THREE.Vector3(), RC = {};   // RC[id] = { key, list: [{ s, g, x, z, h, tx, tz, th, d }] }
+  const PS = { on: null };   // { o: id du propriétaire, i: n° de la voiture }
+  const pls = () => (typeof ST !== "undefined" && ST && ST.entities && ST.entities.players) || {};
+  const pj = s => { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+  const r2 = v => Math.round(v * 100) / 100;
+  const angL = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
+  const pub = (k, v) => { try { if (typeof pubField === "function") pubField(k, v); } catch (e) { } };
+  const sameGrp = id => { try { return !!(typeof myGrp !== "undefined" && myGrp && grpOf(id) === myGrp); } catch (e) { return false; } };
+
+  // ---------- mes voitures -> réseau ----------
+  let lastPub = 0;
+  function myCars() {
+    const out = [], L = (save.cars && Array.isArray(save.cars.list)) ? save.cars.list : [];
+    C.PARKED.list.forEach((p, i) => { const c = L[i]; if (!c || !p.g) return; const drv = TD.on && TD.own === i, x = drv ? TD.x : p.g.position.x, z = drv ? TD.z : p.g.position.z, h = drv ? TD.h : p.g.rotation.y;
+      out.push([c.m, window.CARHEX358 ? CARHEX358(c) : c.c, r2(x), r2(z), r2(h), drv ? 1 : 0, drv && TD.pas ? 1 : 0]); });
+    if (TD.on && TD.trial && TD.car) out.push([TD.key, (TD.car.userData && TD.car.userData.hex) || "#888888", r2(TD.x), r2(TD.z), r2(TD.h), 1]);
+    return out; }
+  function pubTick(now) {
+    if (now - lastPub < (TD.on ? 110 : 1000)) return; lastPub = now;
+    const L = myCars(), nS = (save.cars && Array.isArray(save.cars.list)) ? save.cars.list.length : 0;
+    if (L.length || !nS || TD.on) pub("cr", L.length ? JSON.stringify(L) : "");   // liste des voitures en reconstruction : on garde la dernière publiée
+    pub("ps", PS.on ? JSON.stringify(PS.on) : ""); }
+
+  // ---------- voitures des autres ----------
+  function remoteTick(dt) {
+    const pl = pls(), mx = P.x / TSX, mz = P.y / TSX, k = 1 - Math.exp(-dt * 9);
+    for (const id in RC) if (!pl[id] || !pl[id].cr || id === MYID || !(typeof plSeen !== "function" || plSeen(id))) { for (const c of RC[id].list) SC.remove(c.g); delete RC[id]; }
+    for (const id in pl) { if (id === MYID || !pl[id].cr) continue; if (typeof plSeen === "function" && !plSeen(id)) continue;
+      const L = pj(pl[id].cr); if (!Array.isArray(L)) continue;
+      let R = RC[id]; const key = L.map(c => c[0] + c[1]).join(",");
+      if (!R || R.key !== key) { if (R) for (const c of R.list) SC.remove(c.g);
+        R = RC[id] = { key, list: [] };
+        for (const c of L) { let g = null; try { g = C.makeCar(c[0], c[1]); } catch (e) { } if (!g) g = new THREE.Group(); g.position.set(c[2], 0.04, c[3]); g.rotation.y = c[4]; SC.add(g);
+          R.list.push({ s: c[0], g, x: c[2], z: c[3], h: c[4], d: 0 }); } }
+      L.forEach((c, i) => { const q = R.list[i]; if (!q) return; q.d = c[5]; q.np = c[6]; q.tx = c[2]; q.tz = c[3]; q.th = c[4];
+        if (Math.hypot(q.tx - q.x, q.tz - q.z) > 60) { q.x = q.tx; q.z = q.tz; q.h = q.th; } else { q.x += (q.tx - q.x) * k; q.z += (q.tz - q.z) * k; q.h = angL(q.h, q.th, k); }
+        let y = 0; try { y = elevAt(q.x * TSX, q.z * TSX) || 0; } catch (e) { }
+        q.g.position.set(q.x, y + 0.04, q.z); q.g.rotation.set(0, q.h, 0);
+        q.g.visible = Math.hypot(q.x - mx, q.z - mz) < 220 && !window.DGON; }); } }
+  // voiture (mesh + modèle) d'un propriétaire : moi ou un autre joueur
+  function carOf(o, i) {
+    if (o === MYID) { const p = C.PARKED.list[i]; if (!p || !p.g) return null; return { g: p.g, s: p.key }; }
+    const R = RC[o], q = R && R.list[i]; return q ? { g: q.g, s: q.s, q } : null; }
+  // qui est passager de cette voiture (id) ?
+  function passengerOf(o, i) { const pl = pls(); for (const id in pl) { if (id === o) continue; const s = id === MYID ? PS.on : pj(pl[id].ps); if (s && s.o === o && s.i === i) return id; } return null; }
+
+  // ---------- monter / descendre (E) ----------
+  function nearMateCar() {
+    const mx = P.x / TSX, mz = P.y / TSX; let best = null, bd = 3.6;
+    for (const id in RC) { if (!sameGrp(id)) continue; RC[id].list.forEach((q, i) => { if (!PSEAT[q.s]) return; const d = Math.hypot(q.x - mx, q.z - mz); if (d < bd) { bd = d; best = { o: id, i, full: !!(q.np || passengerOf(id, i)) }; } }); }
+    return best; }
+  function getOut(msg) {
+    const c = PS.on && carOf(PS.on.o, PS.on.i); PS.on = null; pub("ps", "");
+    if (c) { const h = c.g.rotation.y, fx = -Math.sin(h), fz = -Math.cos(h); let ox = c.g.position.x - fz * 2.4, oz = c.g.position.z + fx * 2.4;   // côté passager (droite)
+      try { if (blocked(ox * TSX, oz * TSX, 0.35 * TSX, "me")) { ox = c.g.position.x + fz * 2.4; oz = c.g.position.z - fx * 2.4; } } catch (e) { }
+      P.x = ox * TSX; P.y = oz * TSX; }
+    P.vx = P.vy = 0; P.elev = 0; if (msg) toast(msg); }
+  if (typeof interact === "function") { const _it = interact; interact = function () {
+      try { if (PS.on) { getOut("🚗 Tu descends de la voiture"); return; }
+        if (!TD.on && !(C.nearOwn && C.nearOwn() >= 0)) { const b = nearMateCar(); if (b && b.full) { toast("🚗 La place passager est déjà prise"); return; } if (b) { PS.on = { o: b.o, i: b.i }; lastPub = 0; toast("🚗 Tu montes côté passager avec " + ((pls()[b.o] || {}).n || "ton ami") + " · E : descendre"); return; } } } catch (e) { console.warn("passager362", e); }
+      return _it.apply(this, arguments); }; }
+
+  // ---------- chaque image ----------
+  let lt = 0;
+  if (typeof update === "function") { const _u = update; update = function (dt, now) {
+      _u.apply(this, arguments);
+      try { const T = performance.now(), d = lt ? Math.min(0.1, (T - lt) / 1000) : 0.016; lt = T;
+        pubTick(Date.now()); remoteTick(d);
+        if (PS.on) { const pl = pls(), o = PS.on.o, c = carOf(o, PS.on.i);
+          if (!pl[o] || !c || !sameGrp(o) || P.dead || TD.on || window.DGON) getOut(!pl[o] || !c ? "🚗 La voiture n'est plus là" : !sameGrp(o) ? "🚗 Tu n'es plus dans son groupe : tu descends" : "");
+          else { P.x = c.g.position.x * TSX; P.y = c.g.position.z * TSX; P.dir = Math.atan2(-Math.cos(c.g.rotation.y), -Math.sin(c.g.rotation.y)); P.vx = P.vy = 0; P.dash = null; P.kb = null; P.elev = 0; } }
+      } catch (e) { if (!PS.err) { PS.err = 1; console.warn("voitures362", e); } } }; }
+
+  // ---------- conducteur / passagers assis ----------
+  function seatIn(e, car, S) { try { const g = e.g, ch = g.ch; if (!(ch && ch.bones && ch.C && car)) return; const pel = ch.bones[ch.C.idx.pelvis]; if (!pel) return;
+      g.updateMatrixWorld(true); car.updateMatrixWorld(true); VS.set(S[0], S[1], S[2]); car.localToWorld(VS); pel.parent.worldToLocal(VS); pel.position.copy(VS); g.updateMatrixWorld(true); } catch (er) { } }
+  function sitAnim(drive) { try { const now = Date.now(), A = drive && ANM.Driving; ANIMV = A ? { an: { n: "Driving", at: now - (now % Math.round(A.dur * 1000 - 40)), r: 1, hold: 1 } } : { an: { n: "Sit_Talk", at: now, r: 0, hold: 1 } }; RUNV = false; } catch (er) { } }
+  { const _e = ent; ent = function (key) {
+      let seat = null;
+      try { if (typeof key === "string") {
+          if (key.startsWith("me") && PS.on && !TD.on) { const c = carOf(PS.on.o, PS.on.i); if (c && PSEAT[c.s]) seat = { c, S: PSEAT[c.s], drive: false }; }
+          else if (key.startsWith("pl:")) { const pl = pls();
+            for (const id in pl) { if (id === MYID || !key.startsWith("pl:" + id)) continue; const nx = key.charAt(3 + id.length); if (nx && pl[id].lk && !key.startsWith("pl:" + id + pl[id].lk)) continue;
+              const s = pj(pl[id].ps), R = RC[id];
+              if (s) { const c = carOf(s.o, s.i); if (c && PSEAT[c.s] && true) seat = { c, S: PSEAT[c.s], drive: false }; }
+              else if (R) { const q = R.list.find(q => q.d); if (q && SEAT[q.s]) seat = { c: { g: q.g, s: q.s }, S: SEAT[q.s], drive: true }; }
+              break; } } } } catch (er) { }
+      if (!seat) return _e.apply(this, arguments);
+      const a = Array.prototype.slice.call(arguments), g = seat.c.g; a[2] = g.position.x * TSX; a[3] = g.position.z * TSX; a[4] = Math.atan2(-Math.cos(g.rotation.y), -Math.sin(g.rotation.y)); a[6] = false;
+      try { const e0 = ENT.get(key); if (e0) { e0.px = a[2]; e0.py = a[3]; e0.spd = 0; e0.sf = 0; e0.sl = 0; e0.mv = 0; } } catch (er) { }
+      sitAnim(seat.drive);
+      const e = _e.apply(this, a); ANIMV = null;
+      if (e && e.g) { e.mv = 0; e.spd = 0; e.g.position.y = g.position.y - 0.04; seatIn(e, g, seat.S); e.g.visible = true; }
+      return e; }; }
+  window.VOIT362 = { RC, PS, myCars, carOf, passengerOf, nearMateCar, getOut };
+})();
+
 </script>
 </body>
 </html>
