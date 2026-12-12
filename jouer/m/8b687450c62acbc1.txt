@@ -23190,7 +23190,7 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     list.sort((a, b) => a[0] - b[0]);
     for (const [d, p] of list.slice(0, 14)) {
       ANIMV = ANM[p.an] ? { an: { n: p.an, at: now - (p.ph % 40000), r: 1, hold: p.stand ? 0 : 1 } } : null;
-      const e = ent("cas2p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0);
+      const e = ent("cas2p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0); (window.SOCNM || (window.SOCNM = new Map())).set("cas2p" + p.id, p.n);
       if (d < 6) tags.push([WX(p.x) * TS, WZ(p.z) * TS, e, p.n, "#f3e6c8"]); }
   }
   // ---------- v230 : RESTAURANT « LE TRICLINIUM » — s'asseoir (E), un serveur apporte le menu, 20 s plus tard le repas, on le mange → buff ----------
@@ -24759,7 +24759,7 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     list.sort((a, b) => a[0] - b[0]);
     for (const [d, p] of list.slice(0, 14)) {
       ANIMV = ANM[p.an] ? { an: { n: p.an, at: now - (p.ph % 40000), r: 1, hold: p.stand ? 0 : 1 } } : null;
-      const e = ent("cas3p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0);
+      const e = ent("cas3p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0); (window.SOCNM || (window.SOCNM = new Map())).set("cas3p" + p.id, p.n);
       if (d < 6) tags.push([WX(p.x) * TS, WZ(p.z) * TS, e, p.n, "#f3e6c8"]); }
   }
   // ---------- v230 : RESTAURANT « LE NIL » — s'asseoir (E), un serveur apporte le menu, 20 s plus tard le repas, on le mange → buff ----------
@@ -26405,7 +26405,7 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     list.sort((a, b) => a[0] - b[0]);
     for (const [d, p] of list.slice(0, 14)) {
       ANIMV = ANM[p.an] ? { an: { n: p.an, at: now - (p.ph % 40000), r: 1, hold: p.stand ? 0 : 1 } } : null;
-      const e = ent("cas4p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0) + (p.ly || 0);
+      const e = ent("cas4p" + p.id, () => window.CHON ? char3(noWpn(npcLook(p.n, p.col))) : human3(p.col), WX(p.x) * TS, WZ(p.z) * TS, p.dir + ROT, 11); e.g.position.y = Y[p.k] + (e.__sitLift || 0) + (p.ly || 0); (window.SOCNM || (window.SOCNM = new Map())).set("cas4p" + p.id, p.n);
       if (d < 6) tags.push([WX(p.x) * TS, WZ(p.z) * TS, e, p.n, "#f3e6c8"]); }
   }
   // ---------- v230 : RESTAURANT « LE LOTUS » — s'asseoir (E), un serveur apporte le menu, 20 s plus tard le repas, on le mange → buff ----------
@@ -36898,7 +36898,7 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
 // Aussi : le bouclier du modèle Paladin (gladiateur mâle) était accroché au bassin et restait en l'air : retiré.
 (function () {
   const SOC = window.SOC = { mk: new Map(), hide: new Set(), lab: new Map(), cur: null, view: "main", msg: "", fol: null, tr: null, pt: null, pinfo: {}, near: null, nearT: 0 };
-  const PRE = ["walk", "spec", "rspec", "chs", "pk", "casp", "job", "celeb", "socf", "soch", "socw"];
+  const PRE = ["walk", "spec", "rspec", "chs", "pk", "casp", "job", "celeb", "socf", "soch", "socw", "cas2p", "cas3p", "cas4p", "club_"];   /* v377 : nouveaux PNJ */
   const ACT = {
     kart: { n: "karting", le: "le karting", au: "au karting", ic: "🏎️", lieu: "au circuit de karting de la Cité Impériale" },
     golf: { n: "golf", le: "le golf", au: "au golf", ic: "🏌️", lieu: "au golf Imperial Pines" },
@@ -36946,11 +36946,11 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
     if (key.startsWith("chs")) { const m = key.match(/[wb](\d+)$/); return m ? "chs:" + m[1] : key; }
     return key;
   }
-  function sexOf(e) { try { const C = e.g.ch && (e.g.ch.C || e.g.ch); if (C && C.skn && SKN[C.skn]) return SKN[C.skn].sex === "female" ? 1 : 0; if (C === CHG.female) return 1; } catch (er) { } return -1; }
+  function sexOf(e) { try { const C = e.g.ch && (e.g.ch.C || e.g.ch); if (C && C.skn && SKN[C.skn]) return SKN[C.skn].sex === "female" ? 1 : 0; if (C === CHG.female) return 1; if (C === CHG.male) return 0; } catch (er) { } return -1; }
   function nameOf(id, e) {
     const r = rec(id); let lab = e ? SOC.lab.get(e) : null; if (lab) lab = String(lab).replace(/\s+niv\s+\d+.*$/, "").replace(/\s*\([^)]*\)\s*$/, "").replace(/^[^A-Za-zÀ-ÿ]+/, "").trim();
     if (lab && lab.length < 30 && lab.length > 1) { if (r.nm !== lab) { r.nm = lab; } return lab; }
-    if (r.nm) return r.nm; const p = pers(id); let sx = e ? sexOf(e) : -1; if (sx < 0) sx = p.sex;
+    if (r.nm) return r.nm; { const nn = window.SOCNM && SOCNM.get(id); if (nn) return r.nm = nn; } const p = pers(id); let sx = e ? sexOf(e) : -1; if (sx < 0) sx = p.sex;
     const L = NOMS[sx]; return r.nm = L[Math.floor(p.nm * L.length)];
   }
 
@@ -36959,7 +36959,7 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
     if (P.dead || (typeof DGI !== "undefined" && DGI.on)) return null; let best = null, bd = 1.9 * TS; const ey = P.elev || 0;
     for (const [k, e] of ENT) { if (typeof k !== "string" || !e || e.seen < FR - 1 || SOC.hide.has(k)) continue; if (!PRE.some(p => k.startsWith(p))) continue;
       if (k.startsWith("walk") && !/^walk\d+$/.test(k)) continue;
-      const d = Math.hypot(e.px - P.x, e.py - P.y); if (d >= bd) continue; const gy = e.g ? e.g.position.y : 0; if (Math.abs(gy - ey) > 1.6 && !(k.startsWith("chs") || k.startsWith("pk") || k.startsWith("casp"))) continue;
+      const d = Math.hypot(e.px - P.x, e.py - P.y); if (d >= bd) continue; const gy = e.g ? e.g.position.y : 0; if (Math.abs(gy - ey) > 1.6 && !(k.startsWith("chs") || k.startsWith("pk") || k.startsWith("casp") || /^cas[234]p/.test(k) || k.startsWith("club_"))) continue;
       const id = idOf(k); if (!id) continue; bd = d; best = { k: "soc", key: k, sid: id, e, x: e.px, y: e.py }; }
     try { const pid = nearestPlayer(1.9 * TS); if (pid && rp[pid] && Math.hypot(rp[pid].x - P.x, rp[pid].y - P.y) < bd) return { k: "socp", pid, n: "👤 " + pName(pid), x: rp[pid].x, y: rp[pid].y }; } catch (er) { }
     if (best) { const nm = nameOf(best.sid, best.e), a = rec(best.sid).a; if (rec(best.sid).sx == null) { const sx = best.key.startsWith("walk") ? ((WALK.find(w => "walk" + w.id === best.key) || {}).sk === "ch37" ? 1 : 0) : sexOf(best.e); if (sx >= 0) rec(best.sid).sx = sx; } best.n = "💬 " + nm + (a >= 100 ? " 💛" : ""); best.nm = nm; best.l = lvlOf(best.sid); }
@@ -39643,7 +39643,7 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
 (function () {
   if (typeof THREE === "undefined" || typeof ENT === "undefined" || typeof REN === "undefined") return;
   const KN = window.KNOCK = { m: new Map(), lx: null, ly: null, lt: 0, vx: 0, vz: 0, on: false, err: 0 };
-  const FRIEND = ["walk", "spec", "rspec", "chs", "pk", "casp", "job", "celeb"];
+  const FRIEND = ["walk", "spec", "rspec", "chs", "pk", "casp", "job", "celeb", "cas2p", "cas3p", "cas4p", "club_"];
   const CH_FALL = 4.8, CH_UPR = 1.5, CH_UP = 6.067 / CH_UPR;   // durées des clips (s)
   const vehicle = () => {
     try { const T = window.CARDRIVE; if (T && T.on && T.car) { const d = window.CONCESSION && CONCESSION.dimsOf ? CONCESSION.dimsOf() : [2, 1.2, 4.5]; return { k: "car", x: T.x, z: T.z, h: T.h, w: d[0] / 2 + 0.45, l: d[2] / 2 + 0.45 }; } } catch (e) { }
@@ -43385,18 +43385,26 @@ for (const k in ANM) if (k.startsWith("Dance_") && !AN_DEF[k]) AN_DEF[k] = { r: 
   // =====================================================================================================
   // PNJ : danseuses (barres), foule sur la piste, DJ, barmen, videurs, file d'attente, clients VIP
   const FEM = [], MAL = []; function names() { if (FEM.length) return; const P = ["Jade", "Luna", "Nova", "Ambre", "Iris", "Mila", "Zoé", "Lina", "Nina", "Maya", "Léa", "Inès", "Rose", "Alma", "Elsa", "Livia", "Selena", "Ayla", "Cléo", "Thaïs", "Romy", "Kiara", "Sofia", "Naya", "Vega", "Ivy", "Aria", "Lola", "Eva", "Noor", "Yuna", "Sasha", "Talia", "Mira", "Ines", "Liv", "Zelie", "Anouk", "Margaux", "Celia", "Hugo", "Léo", "Max", "Sam", "Noah", "Enzo", "Théo", "Axel", "Marco", "Victor", "Nolan", "Raphaël", "Bruno", "Diego", "Malik", "Ilan", "Yanis", "Karim", "Omar", "Tom"];
-    for (let k = 0; k < 6; k++) for (const p of P) { const n = k ? p + " " + "ABCDEFGHIJ"[k] + "." : p; ((typeof hashStr === "function" ? hashStr(n) : 0) >> 3 & 1 ? FEM : MAL).push(n); } }
+    for (let k = 0; k < 10; k++) for (let pi = 0; pi < P.length; pi++) { const p = P[pi], n = k ? p + " " + "ABCDEFGHIJ"[k] + "." : p, b = (typeof hashStr === "function" ? hashStr(n) : 0) >> 3 & 1, f = pi < 40; if (b && f) FEM.push(n); else if (!b && !f) MAL.push(n); } }
   const OUTF = ["#d4a537", "#c0c4cc", "#b0102a", "#1d3f9a", "#0a0a0a", "#7a1aa8", "#e8e2d4", "#0f7a6a", "#ff3ccf"];
-  const DANCE0 = ["Victory", "Victory2", "Victory3", "Victory4", "Yes", "Jumping2"], DALL = Object.keys(window.ANM || {}).filter(n => /^Dance_/.test(n)), DANCE = DALL.length ? DALL : DANCE0;
+  const DANCE0 = ["Victory", "Victory2", "Victory3", "Victory4", "Yes", "Jumping2"], DALL = Object.keys((typeof ANM !== "undefined" ? ANM : null) || {}).filter(n => /^Dance_/.test(n)), DANCE = DALL.length ? DALL : DANCE0;
   const DSTAGE = DANCE.filter(n => !/Breakdance|Headspin|HeadSpinning|Flair|Freeze|Bboy|FloorSpin|FloorCombo|MalePose|ButterflyTwirl/.test(n)), DBREAK = DANCE.filter(n => /Breakdance|HeadSpinning|Flair|Bboy|FloorCombo|ButterflyTwirl|Swipes/.test(n));
-  const AD = n => (window.ANM && ANM[n] ? ANM[n].dur : 2);
+  const AD = n => ((typeof ANM !== "undefined" ? ANM : null) && ANM[n] ? ANM[n].dur : 2);
+  const DL = DALL.filter(n => !/MalePose|^Dance_HeadSpinning$|^Dance_HeadspinEnd$/.test(n) && AD(n) > 0.2), DSLOT = 30, DSTEP = 7;   /* v376 : toutes les danses, 30 s chacune, chaque danseur décalé */
+  function danceAt(c, nowMs) {
+    const i = c.di | 0, t = nowMs / 1000 + i * DSLOT / 36, k = Math.floor(t / DSLOT), e = t - k * DSLOT, n = DL[(k + i * DSTEP) % DL.length], t0 = nowMs - e * 1000;
+    if (n === "Dance_HeadspinStart" && ANM.Dance_HeadSpinning && ANM.Dance_HeadspinEnd) { const d1 = AD(n), d3 = AD("Dance_HeadspinEnd");
+      if (e < d1) return { n, at: t0, r: 1, hold: 1 };
+      if (e < DSLOT - d3) return { n: "Dance_HeadSpinning", at: t0 + d1 * 1000, r: 1, hold: 1 };
+      return { n: "Dance_HeadspinEnd", at: t0 + (DSLOT - d3) * 1000, r: 1, hold: 1 }; }
+    return { n, at: t0, r: 1, hold: 1 }; }
   function mkCast() {
     names(); const C = []; let fi = 0, mi = 0; const F = () => FEM[(fi++ * 7) % FEM.length], Mn = () => MAL[(mi++ * 5) % MAL.length];
     // danseuses : 3 barres de la scène + 2 podiums
     CL.poles.forEach((p, i) => C.push({ id: "pole" + i, n: F(), col: OUTF[i % 3], kind: "pole", px: p[0], pz: p[1], y: 0.8, a: i * 2.1, ph: i * 6.5 }));
     CL.pods.forEach((p, i) => C.push({ id: "pod" + i, n: F(), col: OUTF[3 + i], kind: "pole", px: p[0], pz: p[1], y: 1.2, a: i * 3, ph: 3 + i * 5, r: 0.5 }));
     // foule sur la piste
-    for (let i = 0; i < 22; i++) { const fem = i % 2 === 0; C.push({ id: "crowd" + i, n: fem ? F() : Mn(), col: OUTF[(i * 5) % OUTF.length], kind: "crowd", x: -8.5 + rnd() * 17, z: -3.5 + rnd() * 12, ph: rnd() * 10 }); }
+    for (let i = 0; i < 30; i++) { const fem = i % 2 === 0; C.push({ id: "crowd" + i, di: i, n: fem ? F() : Mn(), col: OUTF[(i * 5) % OUTF.length], kind: "crowd", x: -8.5 + (i % 6 + 0.5) * 17 / 6 + (rnd() - 0.5) * 1.3, z: -3.5 + (Math.floor(i / 6) + 0.5) * 12 / 5 + (rnd() - 0.5) * 1.0, ph: rnd() * 10 }); }
     C.push({ id: "dj", n: "DJ Orion", col: "#101014", kind: "dj", x: 0, z: 17.9, y: 1.15, dir: -Math.PI / 2, tag: 1 });
     [13.5, 20, 26.5].forEach((x, i) => C.push({ id: "bar" + i, n: i === 1 ? F() : Mn(), col: "#f4f4f4", kind: "barman", x, z: -19.3, dir: Math.PI / 2 }));
     for (const s of [-1, 1]) C.push({ id: "bouncer" + (s + 1), n: Mn(), col: "#0a0a0a", kind: "bouncer", x: s * 2.2, z: -HZ - 1.6, dir: Math.PI / 2, out: 1, tag: 1, lab: "Videur" });
@@ -43406,20 +43414,23 @@ for (const k in ANM) if (k.startsWith("Dance_") && !AN_DEF[k]) AN_DEF[k] = { r: 
     for (let i = 0; i < 6; i++) { const x = 11.8 + i * 3.1; C.push({ id: "barc" + i, n: i % 2 ? F() : Mn(), col: OUTF[(i * 2) % OUTF.length], kind: "barc", x, z: -15.0, dir: -Math.PI / 2, ph: rnd() * 6 }); }
     // joueurs de billard
     [-26, -19, -12].forEach((x, i) => C.push({ id: "pool" + i, n: Mn(), col: OUTF[(i * 4 + 2) % OUTF.length], kind: "pool", x: x + 1.0, z: -15 - 0.8, faceX: x, faceZ: -15, ph: i * 3 }));
+    let dj = 30; for (const c of C) if (c.kind === "pole") c.di = dj++;
     CL.cast = C; }
   function animOf(c, nowMs) {   // animation en boucle + position du moment
     const t = (nowMs / 1000 + (c.ph || 0)), loop = (n, r) => ({ n, at: nowMs - ((nowMs + (c.ph || 0) * 1000) % (AD(n) * 1000 / (r || 1))), r: r || 1 });
     switch (c.kind) {
       case "pole": {   // cycle de 18 s : tourne autour de la barre en marchant, vrille, pose, salto
         const cy = t % 18, R = c.r || 0.62; let a = c.a, an = null, x, z;
+        if (DL.length > 3) { const af = Math.atan2(3 - c.pz, 0 - c.px); x = c.px + Math.cos(af) * R; z = c.pz + Math.sin(af) * R; return { x, z, dir: Math.atan2(3 - z, 0 - x), an: danceAt(c, nowMs) }; }   /* v376 */
         if (cy < 6) { a = c.a + cy * 1.05; x = c.px + Math.cos(a) * R; z = c.pz + Math.sin(a) * R; return { x, z, dir: a + Math.PI / 2, an: null }; }
         a = c.a + 6 * 1.05; x = c.px + Math.cos(a) * R; z = c.pz + Math.sin(a) * R; const face = Math.atan2(c.pz - z, c.px - x);
         if (DSTAGE.length > 3) { const L = DSTAGE, k = Math.floor((t - 6) / 18), n = L[(k * 7 + c.id.length * 5 + Math.round(c.a * 3)) % L.length]; return { x, z, dir: Math.atan2(3 - z, 0 - x), an: loop(n) }; }   /* v374 : vraies danses Mixamo */
         if (cy < 6 + AD("Corkscrew_Evade")) an = { n: "Corkscrew_Evade", at: nowMs - (cy - 6) * 1000, r: 1 };
         else if (cy < 12) an = loop("Victory3"); else if (cy < 15) an = loop("Catwalk_Turn_L", 0.9); else an = loop(c.id === "pole0" ? "Victory4" : "Victory2");
         return { x, z, dir: cy < 12 ? face + Math.PI : face, an }; }
-      case "crowd": { const ci = Number(c.id.slice(5)), br = DBREAK.length && ci % 7 === 3, L = br ? DBREAK : (DSTAGE.length ? DSTAGE : DANCE), k = Math.floor(t / 12), n = L[(k * 5 + ci * 11) % L.length]; return { x: c.x + Math.sin(t * 0.6) * 0.15, z: c.z, dir: Math.atan2(17.9 - c.z, 0 - c.x), an: loop(n), hold: 1 }; }
-      case "dj": return { x: c.x, z: c.z, dir: c.dir, an: Math.floor(t / 8) % 3 === 2 ? loop(window.ANM && ANM.Dance_ArmsHipHop ? "Dance_ArmsHipHop" : "Victory2") : loop("Deal_Cards") };
+      case "crowd": { if (DL.length > 3) return { x: c.x + Math.sin(t * 0.6) * 0.15, z: c.z, dir: Math.atan2(17.9 - c.z, 0 - c.x), an: danceAt(c, nowMs) };
+        const ci = Number(c.id.slice(5)), br = DBREAK.length && ci % 7 === 3, L = br ? DBREAK : (DSTAGE.length ? DSTAGE : DANCE), k = Math.floor(t / 12), n = L[(k * 5 + ci * 11) % L.length]; return { x: c.x + Math.sin(t * 0.6) * 0.15, z: c.z, dir: Math.atan2(17.9 - c.z, 0 - c.x), an: loop(n), hold: 1 }; }
+      case "dj": return { x: c.x, z: c.z, dir: c.dir, an: Math.floor(t / 8) % 3 === 2 ? loop((typeof ANM !== "undefined" ? ANM : null) && ANM.Dance_ArmsHipHop ? "Dance_ArmsHipHop" : "Victory2") : loop("Deal_Cards") };
       case "barman": return { x: c.x + Math.sin(t * 0.25 + c.x) * 2.2, z: c.z, dir: c.dir, an: Math.floor(t / 5) % 2 ? loop("Deal_Cards") : null };
       case "bouncer": return { x: c.x, z: c.z, dir: c.dir, an: loop("Idle_FoldArms_Loop") };
       case "queue": return { x: c.x, z: c.z, dir: c.dir, an: loop(Math.floor(t / 7) % 2 ? "Idle_Standing_02" : "Idle_FoldArms_Loop") };
@@ -43432,7 +43443,7 @@ for (const k in ANM) if (k.startsWith("Dance_") && !AN_DEF[k]) AN_DEF[k] = { r: 
     if (!CL.cast) mkCast(); const nowMs = Date.now(), off = CL.g.position.x - CX, inside = CL.in, mk = c => () => { const l = (typeof npcLook0 === "function" ? npcLook0 : npcLook)(c.n, c.col); return char3(Object.assign({}, l, { w: 0, ar: (l.ar | 0) & ~48 })); };   /* modèle habillé (tunique de couleur), sans arme */
     for (const c of CL.cast) { if (!inside && !c.out && Math.hypot(px - (CX + (c.x != null ? c.x : c.px)), pz - (CZ + (c.z != null ? c.z : c.pz))) > 45) continue;
       const s = animOf(c, nowMs), wx = CX + off + s.x, wz = CZ + s.z; ANIMV = s.an ? { an: s.an } : null; if (!s.an && typeof RUNV !== "undefined") RUNV = false;
-      try { const e = ent("club_" + c.id, mk(c), wx * TS, wz * TS, s.dir, 11); e.g.position.y = (c.y || 0.09) + (e.__sitLift || 0); if (c.kind === "sit") { e.mv = 0; e.spd = 0; }
+      try { const e = ent("club_" + c.id, mk(c), wx * TS, wz * TS, s.dir, 11); e.g.position.y = (c.y || 0.09) + (e.__sitLift || 0); (window.SOCNM || (window.SOCNM = new Map())).set("club_" + c.id, c.n); if (c.kind === "sit") { e.mv = 0; e.spd = 0; }
         if (tags && c.tag && Math.hypot(px - wx, pz - wz) < 14) tags.push([wx * TS, wz * TS, e, c.lab || c.n, "#ffd6f4"]); } finally { ANIMV = null; } } }
 
   // =====================================================================================================
