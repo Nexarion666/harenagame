@@ -43518,5 +43518,32 @@ for (const k in ANM) if (k.startsWith("Dance_") && !AN_DEF[k]) AN_DEF[k] = { r: 
   })();
 })();
 </script>
+<script>
+/* v378 : TOUTES les télés en direct (télés posées avec Meubles, manoirs, casinos de Lumina...) signalent le lieu qu elles filment
+   (watchAt) : l arène, les combattants, le stade et les karts existent alors même loin du joueur. Avant, seule l ancienne télé de la maison le faisait. */
+(function () {
+  const go = () => {
+    if (!window.SCR || !SCR.list || typeof window.watchAt !== "function" || typeof P === "undefined" || !P) return setTimeout(go, 1000);
+    const v = new THREE.Vector3();
+    function tgtOf(F) {
+      if (!F || !F.k || F.k === "poker") return null;
+      if (F.tgt) return F.tgt;
+      if (F.k.startsWith("arenaAt:")) { try { const A = SCR_TEST.arenaList().find(a => a[0] === +F.k.slice(8)); if (A) return [A[1], A[2]]; } catch (e) { } }
+      return null;
+    }
+    setInterval(() => {
+      try {
+        const now = performance.now(), px = P.x / TS, pz = P.y / TS;
+        SCR.list.forEach((S, i) => {
+          if (!S || !S.G || now - (S.seen || 0) > 700) return;
+          S.G.getWorldPosition(v); if (Math.hypot(v.x - px, v.z - pz) > Math.max(60, (S.w || 4) * 9)) return;
+          const g = tgtOf(S.F); if (g) watchAt("scr378:" + (S.home || i), g[0], g[1]);
+        });
+      } catch (e) { if (!window.TELE378_ERR) { window.TELE378_ERR = 1; console.warn("TELE378", e); } }
+    }, 250);
+  };
+  go();
+})();
+</script>
 </body>
 </html>
