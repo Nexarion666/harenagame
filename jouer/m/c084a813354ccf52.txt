@@ -23366,7 +23366,7 @@ Object.assign(ANM, {"Driving": {"dur": 5.0, "n": 151, "loop": 1, "q": "81add2a8
       K.p = (g.i - START > N / 2) ? g.i - N : g.i; K.part = p; K.name = pn(p); K.st = p.st; K.cel = p.cel || null; K.inp = { thr: 0, brk: 1, steer: 0 };
       if (p.kind === "ai") { K.ai = true; K.skill = (p.cel || p.ncel).sk; K.pace = 0.74 + 0.07 * K.skill + (R.rng() - 0.5) * 0.015;   /* v201 : plus lents dans l'épingle du bas (ne touchent plus les bandes) */ /* v199 : marge dans les virages comme un humain (avant 0,93-0,99) */ K.st = boost(p.st, p.my ? p.cel.b : BOK); if (p.my) K.pace = p.cel.pc; K.vp = vProfile(K.st, K.skill); safeVp(K, p.st);   // v367
         if (p.my) { const me0 = window.kOnSite ? kOnSite() : true; if (me0 || KR.drive || (save.krBets || []).some(b => b.seed === C.s)) toast("🏁 Le Stige de cette course : " + pn(p) + " !"); } }
-      else if (p.pid === save.pid) { K.mine = true; if (!window.DGON && !P.dead && !KR.exit) { if (KR.drive && KR.drive !== K) endSession(); K.st = myStatsK(); KR.drive = K; MW.v = 0; HUD.style.display = SPD.style.display = "block"; hookCam(); CAMS.ok = false; toast("🏁 Place " + (p.slot + 1) + " sur la grille — attends l'extinction des feux !"); } }
+      else if (p.pid === save.pid) { K.mine = true; if (!window.DGON && !P.dead && !KR.exit) { if (KR.drive && KR.drive !== K) endSession(); K.st = myStatsK(); KR.drive = K; MW.v = 0; { const ks = document.getElementById("kSheet"); if (ks) ks.style.display = "none"; } HUD.style.display = SPD.style.display = "block"; hookCam(); CAMS.ok = false; toast("🏁 Place " + (p.slot + 1) + " sur la grille — attends l'extinction des feux !"); } }
       else K.rem = true; }
     try { for (const p of LU.parts) kSkin(KR.karts[p.li], p.kind === "ai" ? celLook(p.cel) : p.pid === save.pid ? myLookK() : p.kc); } catch (e) { console.warn("KART livrée", e); }
   }
@@ -23629,10 +23629,11 @@ float cFold(vec3 p){ float ax = abs(p.x), arm = smoothstep(SX, SX + .05, ax), s 
       const e = ent("celeb" + c.li, () => window.CHON ? char3(Object.assign(npcLook0(c.n, "#" + LIV[c.li][0].toString(16).padStart(6, "0")), { s: c.s, w: 0, hat: 0 })) : human3(LIV[c.li][0]), x * TS, z * TS, Math.atan2(2197 - z, 1567 - x), 11);
       if (Math.hypot(px - x, pz - z) < 16 && tags) tags.push([x * TS, z * TS, e, stars(c) + " " + c.n, "#ffd94a"]); }
     if (!KR.karts.some(k => k.ai && k.cel && k.cel.my)) { const ph = phaseOf(C), kn = ph !== "open", d = Math.hypot(px - STGP.x, pz - STGP.z), near = d < 2.6 && !KR.drive;   // v367 : le Stige attend au paddock ; on sait lequel c'est seulement quand les paris sont fermés
-      const e = ent("stige", stigeMake, STGP.x * TS, STGP.z * TS, d < 9 ? Math.atan2(pz - STGP.z, px - STGP.x) : Math.atan2(2197 - STGP.z, 1551 - STGP.x), 11); KR.stg = near ? { kn, n: mystOf(C).n } : null; if (near) stgWrap();
+      const e = ent("stige", stigeMake, STGP.x * TS, STGP.z * TS, d < 9 ? Math.atan2(pz - STGP.z, px - STGP.x) : Math.atan2(2197 - STGP.z, 1551 - STGP.x), 11); KR.stg = near ? { kn, n: mystOf(C).n } : null; if (near) stgWrap(); else if (KR.stgS && d > 4.5) { KR.stgS = 0; const ks = document.getElementById("kSheet"); if (ks) ks.style.display = "none"; }
+      if (window.GPUWARM && GPUWARM.area && Math.hypot(px - 1552, pz - 2199) < 260) GPUWARM.area(1552, 2199, 420);   // v369 : décor de la piste prêt avant le départ
       if (d < 22 && tags) tags.push([STGP.x * TS, STGP.z * TS, e, kn ? "🔎 " + mystOf(C).n : "❓ Le Stige", "#ffffff"]);
       if (near && KR.stgH !== C.s + ph) { KR.stgH = C.s + ph; toast(kn ? "🔎 E : inspecter " + mystOf(C).n + " (équipement, kart)" : "❓ Le Stige ne dit rien… Tu pourras l'inspecter quand les paris seront fermés (30 s avant la course)"); }
-      if (kn && KR.stgT !== C.s) { KR.stgT = C.s; if (ph === "look" && Math.hypot(px - 1551, pz - 2197) < 120) toast("🔒 Paris fermés ! Va voir le Stige au paddock : tu as 30 secondes pour l'inspecter"); } } else KR.stg = null;
+      if (kn && KR.stgT !== C.s) { KR.stgT = C.s; if (ph === "look" && Math.hypot(px - 1551, pz - 2197) < 120) toast("🔒 Paris fermés ! Va voir le Stige au paddock : tu as 30 secondes pour l'inspecter"); } } else { KR.stg = null; if (KR.stgS) { KR.stgS = 0; const ks = document.getElementById("kSheet"); if (ks) ks.style.display = "none"; } }
     const far = KR.bookFn && KR.bookFn(); if (KR.bookFn && !far) KR.bookFn = null;   // v199 : aussi au casino (bookmakers du karting)
     if ((bd < 3.6 || far) && !KR.drive) bookDraw(); else if (BOOKUI.style.display !== "none") BOOKUI.style.display = "none";
     if (now > pruneT) { pruneT = now + 3000; HIDE.length = 0; prunePalms(); } else hideTick();
@@ -23673,7 +23674,7 @@ float cFold(vec3 p){ float ax = abs(p.x), arm = smoothstep(SX, SX + .05, ax), s 
       if (phaseOf(C2) !== "open" || !p) { toast("⛔ Les paris sont fermés"); return; } if ((save.gold | 0) < KR.stake) { toast("💰 Il faut " + KR.stake + " or"); return; }
       save.gold = (save.gold | 0) - KR.stake; (save.krBets = save.krBets || []).push({ seed: C2.s, pick: n, st: KR.stake, o: p.o, at: C2.at, ses: KSES }); if (typeof markSave === "function") markSave(); toast("🎲 Pari : " + (n === save.name ? "toi" : n) + " · " + KR.stake + " or × " + p.o); BOOKUI.dataset.k = ""; bookDraw(); });
   }
-  function stgWrap() { if (typeof interact !== "function" || interact.__stg) return; const _is = interact; interact = function () { try { if (KR.stg && !KR.drive && !window.DGON && !(typeof P !== "undefined" && P.dead)) { if (KR.stg.kn) { celebSheet(KR.stg.n); try { document.exitPointerLock(); } catch (e) { } } else toast("❓ Le Stige ne dit rien… Tu pourras l'inspecter 30 s avant la course, quand les paris seront fermés"); return; } } catch (e) { } return _is.apply(this, arguments); }; interact.__stg = 1; }   // toujours par-dessus les autres (PNJ qui parlent…)
+  function stgWrap() { if (typeof interact !== "function" || interact.__stg) return; const _is = interact; interact = function () { try { if (KR.stg && !KR.drive && !window.DGON && !(typeof P !== "undefined" && P.dead)) { if (KR.stg.kn) { celebSheet(KR.stg.n); KR.stgS = 1; try { document.exitPointerLock(); } catch (e) { } } else toast("❓ Le Stige ne dit rien… Tu pourras l'inspecter 30 s avant la course, quand les paris seront fermés"); return; } } catch (e) { } return _is.apply(this, arguments); }; interact.__stg = 1; }   // toujours par-dessus les autres (PNJ qui parlent…)
   const PRUNED = new Set();
   function prunePalms() {   // palmiers (et autres instances) du décor du stade posés sur la piste : retirés
     const root = typeof STD !== "undefined" && STD.grp; if (!root) return; const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0), KG = KART_TEST.KG;
@@ -34887,7 +34888,7 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
   function mkCar0(i, me) { const d = me ? ME_C : DRV[i]; return { i, me: !!me, n: me ? "Toi" : DRV[i].n, t: me ? "Écurie du joueur" : DRV[i].t, form: me ? 1 : DRV[i].k + randn() * SIG, p: 0, v: 0, lat: 0, latT: 0, x: 0, z: 0, h: 0, fin: 0, mist: 0, mesh: null, col: d.c, acc: d.a, lastS: 0, lapT0: 0, best: 0, last: 0 }; }
   const dist2c = () => Math.hypot(P.x / TS0 - TR.cx, P.y / TS0 - TR.cz);
   const onSite = () => { const x = P.x / TS0, z = P.y / TS0; return x > TR.x0 - 160 && x < TR.x1 + 160 && z > TR.z0 - 260 && z < TR.z1 + 160; };   /* v331 */
-  function place(c) { const q = at(c.p, c.lat); c.x = q.x; c.z = q.z; c.h = q.h; if (c.mesh) { c.mesh.position.set(c.x, 0.02, c.z); c.mesh.rotation.y = c.h; } }
+  function place(c) { const q = at(c.p, c.lat); c.x = q.x; c.z = q.z; c.h = q.h - (c.v > 3 && c.dl ? Math.atan2(c.dl, c.v) : 0); /* v369 : la voiture braque vers où elle va */ if (c.mesh) { c.mesh.position.set(c.x, 0.02, c.z); c.mesh.rotation.y = c.h; } }
   function beginRace() {
     for (const c of RC.cars) if (!c.me) putMesh(c);
     RC.rng = sdR(RC.slot, 3); RC.simT = 0; RC.au = null; withR(RC.rng, begin0); }
@@ -34935,9 +34936,19 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
       if (a > WALL - 1.05) { const ex = a - (WALL - 1.05), sg = Math.sign(q.lat); TD.x -= -q.tz * ex * sg; TD.z -= q.tx * ex * sg; const th = Math.atan2(-q.tx, -q.tz), al = Math.cos(TD.h - th) >= 0 ? th : th + Math.PI; let df = Math.atan2(Math.sin(al - TD.h), Math.cos(al - TD.h)); TD.h += df * 0.35;
         if (Math.abs(TD.v) > 6 && NETNOW() - (c.wt || 0) > 700) { c.wt = NETNOW(); TD.v *= 0.72; toast("💥 Contre le mur !"); } } }
     // contact avec les autres F1
-    for (const o of RC.cars) { if (o === c || o.gone || o.fin && RC.st !== "run") continue; const dx = TD.x - o.x, dz = TD.z - o.z, d = Math.hypot(dx, dz); if (d < 2.7 && d > 0.01) { const k = (2.7 - d) / d; TD.x += dx * k * 0.7; TD.z += dz * k * 0.7; if (NETNOW() - (c.ct || 0) > 600) { c.ct = NETNOW(); TD.v *= 0.85; o.v *= 0.9; } } }
+    for (const o of RC.cars) { if (o === c || o.gone || o.fin && RC.st !== "run") continue; if (Math.abs(TD.x - o.x) > 7 || Math.abs(TD.z - o.z) > 7) continue;
+      const r = obb(TD.x, TD.z, TD.h, o.x, o.z, o.h); if (!r) continue;   // v369 : vraie forme des voitures (4,6 × 2,26 m) au lieu d'un cercle
+      TD.x += r.nx * r.d; TD.z += r.nz * r.d; const fx = -Math.sin(TD.h), fz = -Math.cos(TD.h), ox = -Math.sin(o.h), oz = -Math.cos(o.h), vn = (TD.v * fx - (o.v || 0) * ox) * r.nx + (TD.v * fz - (o.v || 0) * oz) * r.nz;
+      if (vn < 0) { const along = fx * r.nx + fz * r.nz; if (Math.abs(along) > 0.55) { if (along > 0) { const v0 = TD.v; TD.v = Math.max(TD.v, (o.v || 0) * 0.97); if (!o.rem && !o.me) o.v = Math.min(o.v, v0 * 0.98); } else { const v0 = TD.v; TD.v = Math.min(TD.v, (o.v || 0) * 0.97); if (!o.rem && !o.me) o.v = Math.max(o.v, v0 * 0.9); } }   // pare-choc contre pare-choc
+        else { TD.v *= 0.985; TD.h += clamp((fx * r.nz - fz * r.nx) * 0.02, -0.02, 0.02); if (!o.rem && !o.me) { o.lat -= Math.sign(o.lat - (c.lat || 0) || 1) * -0.05; o.latT = o.lat; } }   // touchette de côté
+        if (Math.abs(vn) > 4 && NETNOW() - (c.ct || 0) > 700) { c.ct = NETNOW(); TD.v *= 0.93; try { sfx("hit", 0.35); } catch (e) { } } } }
     c.x = TD.x; c.z = TD.z; c.h = TD.h; c.v = TD.v; if (q) c.lat = q.lat;
   }
+  // contact de deux rectangles orientés (axes séparateurs) : renvoie la plus petite poussée pour sortir A de B
+  const HL2 = 2.32, HW2 = 1.14;
+  function obb(ax, az, ah, bx, bz, bh) { const A = [[-Math.sin(ah), -Math.cos(ah)], [Math.cos(ah), -Math.sin(ah)]], B = [[-Math.sin(bh), -Math.cos(bh)], [Math.cos(bh), -Math.sin(bh)]], dx = ax - bx, dz = az - bz; let best = null;
+    for (const u of [A[0], A[1], B[0], B[1]]) { const ra = HL2 * Math.abs(A[0][0] * u[0] + A[0][1] * u[1]) + HW2 * Math.abs(A[1][0] * u[0] + A[1][1] * u[1]), rb = HL2 * Math.abs(B[0][0] * u[0] + B[0][1] * u[1]) + HW2 * Math.abs(B[1][0] * u[0] + B[1][1] * u[1]), s = dx * u[0] + dz * u[1], ov = ra + rb - Math.abs(s);
+      if (ov <= 0) return null; if (!best || ov < best.d) best = { d: ov, nx: u[0] * Math.sign(s || 1), nz: u[1] * Math.sign(s || 1) }; } return best; }
   function posOf(c) { const L = RC.cars.slice().sort((a, b) => (b.fin ? 1e12 - b.fin : b.p) - (a.fin ? 1e12 - a.fin : a.p)); return L.indexOf(c) + 1; }
   function lightsTxt() { if (RC.st !== "count") return ""; const t = NETNOW() - RC.tc, k = Math.min(5, Math.floor(t / 1000)); return " · " + "🔴".repeat(k) + "⚫".repeat(5 - k); }
   function hudMe(TD, kmh, ap) {
@@ -34954,8 +34965,13 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
       else if (RNG() < dt * 0.25) c.latT = clamp(c.latT * 0.5, -2.5, 2.5);
       if (RNG() < dt * 0.006 * (c.my ? c.my.er : 1)) c.mist = SN + 700 + RNG() * 700;   // petite erreur de pilotage
       if (c.v < tgt) c.v = Math.min(tgt, c.v + (c.my ? c.my.ac : 13.5 * BO * BO) * (1 - c.v / (c.my ? c.my.VM + 3 : 95 * BO)) * dt); else c.v = Math.max(tgt, c.v - (c.my ? c.my.DE : 52 * BO * BO) * dt); }
-    const p0 = c.p; c.p += c.v * dt;
+    const p0 = c.p, l0 = c.lat; c.p += c.v * dt;
     const i2 = wrapI(Math.floor(((c.p % LEN) + LEN) % LEN / DS)), want = clamp(LN[i2] + c.latT, -(HW - 1.2), HW - 1.2); c.lat += clamp(want - c.lat, -2.2 * dt, 2.2 * dt);
+    if (RC.st === "run" && !c.fin) for (const o of RC.cars) { if (o === c || o.gone || o.dnf || o.fin) continue; const dp = o.p - c.p, dl = o.lat - c.lat; if (Math.abs(dp) > 4.75 || Math.abs(dl) > 2.32) continue;   // v369
+      if (dp > 0 && Math.abs(dl) < 1.9) { c.p = o.p - 4.75; c.v = Math.min(c.v, o.v || 0); }   // derrière : pare-choc contre pare-choc, pas dedans
+      else if (dp <= 0 && Math.abs(dl) < 1.9) continue;   // devant : c'est l'autre qui recule
+      else { const push = (2.32 - Math.abs(dl)) * Math.sign(dl || 1); c.lat = clamp(c.lat - push, -(HW - 0.9), HW - 0.9); if (Math.abs(c.latT - o.lat) < 2.4) c.latT = c.lat; } }
+    c.dl = (c.dl || 0) + (((c.lat - l0) / Math.max(dt, 1e-3)) - (c.dl || 0)) * Math.min(1, dt * 6);
     if (!c.fin && RC.st === "run" && Math.floor(c.p / LEN) >= LAPS && Math.floor(p0 / LEN) < LAPS) c.fin = RC.go + RC.simT;
     place(c); }
   // ---------- course partagée : voitures PNJ (un seul pilote d'ordinateur), voitures des autres joueurs ----------
@@ -35005,7 +35021,7 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
     const now = NETNOW();
     if (RC.st === "idle") { const n = slotNow(); if (now - (RC.rt || 0) > 900) { RC.rt = now; const o = regsOf(RC.slot).filter(r => !r.me), sg = o.map(r => r.pid + r.k).join(); if (sg !== RC.osig && isOpen()) { RC.oth = o; RC.osig = sg; computeOdds(); } pubReg(); }
       if (n !== RC.slot) { if (n > RC.slot && (RC.reg || RC.bets.length)) { let rb = RC.reg ? 1000 : 0; for (const b of RC.bets) rb += b.stake; RC.bets = []; RC.reg = false; RC.mine = null; save.gold = (save.gold | 0) + rb; persist(); toast("↩️ Grand Prix manqué : inscription et paris remboursés (" + fmt(rb) + " or)"); } setSlot(n); pubReg(); }
-      if (now >= RC.t) beginRace(); else { if (RC.clo !== RC.slot && !isOpen()) { RC.clo = RC.slot; if (G.built && dist2c() < 1800) { toast("🔒 Paris fermés ! Ce Grand Prix : " + MYD[RC.my].n + " en " + MYD[RC.my].car + " · départ dans 30 s"); if (UI.on) draw(); } } if (G.built && dist2c() < 2600) warmTick(now); } }
+      if (now >= RC.t) beginRace(); else { if (RC.clo !== RC.slot && !isOpen()) { RC.clo = RC.slot; if (G.built && dist2c() < 1800) { toast("🔒 Paris fermés ! Ce Grand Prix : " + MYD[RC.my].n + " en " + MYD[RC.my].car + " · départ dans 30 s"); if (UI.on) draw(); } } if (G.built && dist2c() < 2600) { warmTick(now); if (window.GPUWARM && GPUWARM.area) GPUWARM.area(TR.cx, TR.cz, 1500); } } }
     else if (RC.st === "count") { for (const c of RC.cars) if (!c.me) place(c); netCars(dt); if (now >= RC.go) { RC.st = "run"; for (const c of RC.cars) c.lapT0 = RC.go; if (RC.me && dist2c() < 3000) toast("🟢 Extinction des feux : GO !"); } }
     else if (RC.st === "run") { runAI(now - RC.go, dt); netCars(dt); const SN = RC.go + RC.simT;
       const ai = RC.cars.filter(c => !c.me), allAi = ai.every(c => c.fin || c.dnf), first = Math.min(...RC.cars.filter(c => c.fin).map(c => c.fin), Infinity);
@@ -37595,6 +37611,34 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
   const W = window.GPUWARM = { Q: [], cur: null, f: 0, done: 0, entry: 0, err: 0 }, TS0 = typeof TS !== "undefined" ? TS : 32, HG = new THREE.Group();
   { const _r = REN.render; REN.render = function (s, c) { const q = _r.apply(this, arguments); if (s === SC && c === CAM) W.f++; return q; }; }
   const ready = o => { let ok = true; o.traverse(m => { for (const x of m.material ? (Array.isArray(m.material) ? m.material : [m.material]) : []) for (const k of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "alphaMap"]) { const t = x[k], im = t && t.image; if (im && im.complete === false) ok = false; } }); return ok; };
+  // v369 : décor d'une zone (tribunes, maisons, arbres, panneaux…) préparé une peinture à la fois, sans rien dessiner ni déplacer
+  const AQ = [], ADONE = new WeakSet(), PR = REN.properties, AV = new THREE.Vector3(), AS = new THREE.Sphere(); let aT = 0, aBusy = 0;
+  W.area = (x, z, R) => { const n = performance.now(); if (n - aT < 15000 || AQ.length) return; aT = n;
+    SC.traverse(o => { const m0 = o.material; if (!m0 || !(o.isMesh || o.isPoints || o.isSprite || o.isLine)) return; const ms = Array.isArray(m0) ? m0 : [m0];
+      if (ms.every(m => !m || ADONE.has(m) || PR.get(m).currentProgram)) return;
+      if (o.geometry && o.geometry.boundingSphere === null && o.geometry.attributes && o.geometry.attributes.position) o.geometry.computeBoundingSphere();
+      const bs = o.geometry && o.geometry.boundingSphere; if (bs) { AS.copy(bs).applyMatrix4(o.matrixWorld); AV.copy(AS.center); } else o.getWorldPosition(AV);
+      if (Math.hypot(AV.x - x, AV.z - z) - (bs ? AS.radius : 0) > R) return; for (const m of ms) if (m && !ADONE.has(m)) { ADONE.add(m); AQ.push([o, m]); } }); };
+  W.areaTick = () => { if (!AQ.length || W.cur) return; const tr = SC.traverse, n0 = performance.now(); let k = 0;
+    try { while (AQ.length && performance.now() - n0 < 12 && k < 6) { const [o, m] = AQ.shift(); if (PR.get(m).currentProgram || !o.parent) continue; k++;
+        SC.traverse = cb => cb(o); try { REN.compile(SC, CAM); } finally { SC.traverse = tr; } } } catch (e) { SC.traverse = tr; if (W.err++ < 3) console.warn("GPUWARM zone", e); } };
+  // v369 : nombre de lampes toujours le même pour la carte graphique. Quand une lampe s'allume ou qu'un bâtiment éclairé apparaît
+  // (ex. pendant une course), le nombre de lampes changeait et TOUTES les peintures visibles étaient recompilées (gel de plusieurs secondes).
+  // Des lampes éteintes (intensité 0, sous le sol, sans ombre) comblent les trous : le compte ne fait que monter jusqu'au maximum, puis ne bouge plus.
+  { const LP = { reg: [], t: -1e9, fp: 16, fs: 11, dp: [], ds: [] };   // départ = maximum mesuré (course de karting la nuit : 16 lampes, 11 projecteurs)
+    const mkD = sp => { const l = sp ? new THREE.SpotLight(0x000000, 0, 1, 0.1) : new THREE.PointLight(0x000000, 0, 1); l.position.set(0, -900, 0); l.castShadow = false; l.userData.pad = 1; l.matrixAutoUpdate = false; l.updateMatrix(); SC.add(l); return l; };
+    const on = o => { if (!o.visible) return false; let p = o.parent; while (p) { if (!p.visible) return false; if (p === SC) return true; p = p.parent; } return false; };
+    const _ob = SC.onBeforeRender;
+    SC.onBeforeRender = function () { try { const n = performance.now();
+        if (n - LP.t > 1000) { LP.t = n; LP.reg.length = 0; let fp = 0, fs = 0;
+          SC.traverse(o => { if (!o.isLight || o.userData.pad || o.castShadow || !(o.isPointLight || o.isSpotLight)) return; LP.reg.push(o); if (o.visible) { if (o.isPointLight) fp++; else fs++; } });
+          LP.fp = Math.max(LP.fp, fp); LP.fs = Math.max(LP.fs, fs); }   // lampes qui peuvent s'allumer (cachées seulement par un bâtiment pas encore visible) : comptées d'avance
+        let vp = 0, vs = 0; for (const o of LP.reg) if (on(o)) { if (o.isPointLight) vp++; else vs++; }
+        LP.fp = Math.max(LP.fp, vp); LP.fs = Math.max(LP.fs, vs);
+        while (LP.dp.length < LP.fp - vp) LP.dp.push(mkD(false)); while (LP.ds.length < LP.fs - vs) LP.ds.push(mkD(true));
+        LP.dp.forEach((l, i) => l.visible = i < LP.fp - vp); LP.ds.forEach((l, i) => l.visible = i < LP.fs - vs);
+      } catch (e) { } return _ob.apply(this, arguments); };
+    window.LIGHTPAD = LP; }
   W.add = (o, fin) => { if (o) W.Q.push({ o, fin, t: performance.now() }); else if (fin) fin(); };
   W.tick = () => {
     const c = W.cur; if (c) { HG.position.set(P.x / TS0, -70, P.y / TS0); if (W.f < c.f + 2) return; c.sv.forEach(([m, fc, v]) => { m.frustumCulled = fc; m.visible = v; }); HG.remove(c.o); c.o.position.copy(c.p); if (c.par) c.par.add(c.o); SC.remove(HG); W.cur = null; W.done++; if (c.fin) c.fin(); }
@@ -37606,7 +37650,7 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     if (window.CGV) for (const d of CGV.MYD) L.push(() => CGV.warm({ mod: d.m === "gt" ? "" : d.m, hex: d.hex, col: d.c, acc: d.a }));
     if (window.CARHL) for (const o of [CARHL.g, CARHL.beam, CARHL.sp]) if (o) L.push(() => W.add(o));   // phares de voiture (1re conduite)
     L.forEach(f => { try { f(); } catch (e) { console.warn("chauffe", e); } }); }
-  { const _u = update; update = function () { _u.apply(this, arguments); try { if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return; if (!W.entry) { W.entry = 1; entry(); } W.tick(); } catch (e) { if (W.err++ < 3) console.warn("GPUWARM", e); } }; }
+  { const _u = update; update = function () { _u.apply(this, arguments); try { if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return; if (!W.entry) { W.entry = 1; entry(); } W.tick(); W.areaTick(); } catch (e) { if (W.err++ < 3) console.warn("GPUWARM", e); } }; }
 })();
 
 // ===================== v363 : VOIR LOIN EN VOITURE =====================
