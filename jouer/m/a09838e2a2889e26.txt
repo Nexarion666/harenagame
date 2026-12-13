@@ -2638,7 +2638,7 @@ const SFX_BANK = {
   firewave: t => { smp("fireball", t, { v: 0.85, r: 0.7, rv: 0.03, wet: 0.25 }); smp("fireball", t, { v: 0.5, r: 0.85, d: 0.18, wet: 0.25 }); smp("crackle", t, { v: 0.45, d: 0.1, dur: 1.8 }); },
   heal: t => { smp("heal", t, { v: 0.55, rv: 0.03, wet: 0.35 }); },
   healhit: t => { smp("bell", t, { v: 0.1, r: 2, wet: 0.5 }); },
-  nova: t => { smp("tele", t, { i: 1, v: 0.55, wet: 0.35 }); smp("bell", t, { v: 0.25, r: 0.6, wet: 0.5, d: 0.1 }); smp("woodh", t, { v: 0.4, r: 0.55, d: 0.12 }); },
+  nova: t => { smp("tele", t, { i: 1, v: 0.11, wet: 0.35 }); smp("bell", t, { v: 0.05, r: 0.6, wet: 0.5, d: 0.1 }); smp("woodh", t, { v: 0.08, r: 0.55, d: 0.12 }); },   /* v380 : -80 % */
   quake: t => { for (let i = 0; i < 5; i++) smp("mine", t, { v: 0.55, r: sfxR(0.4, 0.55), d: i * 0.17 + sfxR(0, 0.06) }); smp("woodh", t, { v: 0.6, r: 0.4 }); smp("soft", t, { v: 0.6, r: 0.45, d: 0.4 });
     _noise({ t, dur: 1.5, a: 0.05, v: 0.7, brown: 1, type: "lowpass", f0: 160, q: 1.5 }); },
   frost: t => { smp("glass", t, { v: 0.5, rv: 0.05, wet: 0.2 }); smp("glassl", t, { v: 0.3, r: 1.3, d: 0.09, wet: 0.3 }); smp("tele", t, { i: 0, v: 0.2, r: 1.5, wet: 0.3 }); },
@@ -4123,9 +4123,9 @@ function castleUpdate(now, tags, labs) {
 }
 function castleUpdate1(now, tags, labs, C) {
   const px = P.x / TS, pz = P.y / TS, dx = (px - C.x) * C.sg, dz = (pz - C.z) * C.sg, d = Math.hypot(dx, dz);
-  if (!CSM && !CSFAIL && d < 240) { try { mountCastle(C); } catch (e) { CSFAIL = true; console.error("château", e); if (CSM) { SC.remove(CSM); CSM = null; } return; } }
+  if (!CSM && !CSFAIL && d < 240 * (window.HZK || 1)) { try { mountCastle(C); } catch (e) { CSFAIL = true; console.error("château", e); if (CSM) { SC.remove(CSM); CSM = null; } return; } }
   if (!CSM) return;
-  CSM.visible = d < 280; if (!CSM.visible) return;
+  CSM.visible = d < 280 * (window.HZK || 1); if (!CSM.visible) return;
   const t = now / 1000;
   if (d < 140) {
     for (const m of CSK.flames) { const u = m.userData, f = 0.85 + 0.2 * Math.sin(t * 11 + u.ph) + 0.1 * Math.sin(t * 23 + u.ph * 2); m.scale.set(u.s * (0.95 + 0.1 * Math.sin(t * 7 + u.ph)), u.s * 1.5 * f, u.s); u.c.scale.set(u.s * 0.5, u.s * f, u.s * 0.5); }
@@ -7636,13 +7636,13 @@ function updatePet0(dt, now) {
   if (MOUNT.on && (!MOBT[save.pet.t].mt || P.dead || fight || tame)) { MOUNT.on = false; toast("🐎 Tu descends de ta monture"); }
   if (P.dead) return;
   if (MOUNT.on) { PET.x = P.x; PET.y = P.y; PET.dir = P.dir; return; }   // monté : la bête porte le joueur
-  if (dP > 520) { PET.x = P.x - 22; PET.y = P.y + 12; return; }   // me rejoint partout (portes, arène…)
+  if (dP > (window.SOCCMD && SOCCMD.atk ? 45 * TS : 520)) { PET.x = P.x - 22; PET.y = P.y + 12; return; }   // me rejoint partout (portes, arène…) ; v386 : laisse longue pendant un ordre d'attaque
   // cible : ce qui m'attaque, ce que je viens de frapper, ou mon adversaire d'arène
-  let tg = null, bd = 260;
-  if (!tame) for (const t of targets()) {
+  let tg = null, bd = 260; const OC = window.SOCCMD, oAtk = OC ? OC.atk : null, oRet = !!(OC && OC.ret > Date.now());   /* v386 : ordres Suppr / Fin */
+  if (!tame && !oRet) for (const t of targets()) {
     if (t.kind === "pvp") continue;
-    if (t.kind === "mob") { const m = MOBS.find(o => o.id === t.id); if (!m || !(m.tg === MYID || (lastHitMob.id === t.id && now - lastHitMob.at < 6000))) continue; }
-    const d = Math.hypot(t.x - P.x, t.y - P.y); if (d < bd) { bd = d; tg = t; }
+    if (t.kind === "mob") { const m = MOBS.find(o => o.id === t.id); if (!m || !(m.id === oAtk || m.tg === MYID || (lastHitMob.id === t.id && now - lastHitMob.at < 6000))) continue; }
+    const d = t.kind === "mob" && t.id === oAtk ? -1 : Math.hypot(t.x - P.x, t.y - P.y); if (d < bd) { bd = d; tg = t; }
   }
   const spd = Math.max(st.spd, 145 * agiSpeed(stats().agi));
   if (tg) {
@@ -8521,6 +8521,7 @@ boot();
       }
     }
     for (const id in PM) if (!seen.has(id)) { PM[id].dot.remove(); PM[id].nm.remove(); delete PM[id]; }
+    if (GLOBE.onLoop) try { GLOBE.onLoop(); } catch (e) { if (!GLOBE.lerr) { GLOBE.lerr = 1; console.warn("carte v381", e); } }   /* v381 */
     const gm = people().length - 1; box.querySelector("#gTitle").textContent = "🌍 Carte du monde" + (gm ? " · 👥 " + gm + " membre" + (gm > 1 ? "s" : "") + " du groupe" : "");
   }
 
@@ -8536,6 +8537,7 @@ boot();
   function close() { GLOBE.on = false; box.classList.remove("on"); }
   function toggle() { GLOBE.on ? close() : open(); }
   GLOBE.open = open; GLOBE.close = close; GLOBE.toggle = toggle;
+  GLOBE.api = { place, tileDir, dirTile, RW, RM, ALT, box, cv, q, get labels() { return labels; }, get cam() { return cam; } };   /* v381 : pour les repères */
 
   // clavier (phase de capture) : M ouvre / ferme ; carte ouverte = les autres touches ne font pas bouger le perso
   addEventListener("keydown", e => {
@@ -8750,8 +8752,8 @@ function makeCity(C) {
   }
   C.update = function (px, pz) {
     const dP = Math.hypot(Math.max(C.wx0 - px, 0, px - C.wx1), Math.max(C.wz0 - pz, 0, pz - C.wz1)), d = Math.min(dP, window.WATCHR ? WATCHR(C.wx0, C.wz0, C.wx1, C.wz1) : 1e9);   // v221 : aussi quand un écran la regarde
-    if (!CM && !fail && d < 260) { try { mount(); } catch (e) { fail = true; console.error("cité", e); } }
-    if (CM) CM.visible = d < 320;
+    if (!CM && !fail && d < 260 * (window.HZK || 1)) { try { mount(); } catch (e) { fail = true; console.error("cité", e); } }
+    if (CM) CM.visible = d < 320 * (window.HZK || 1);
     if (!houseDone && dP < 200 && window.KITON && typeof kitHouse === "function" && BLD) buildHouses();
     if (C.guards && typeof ent === "function") for (let i = 0; i < C.guards.length; i++) { const [x, z, dir] = C.guards[i]; if (Math.hypot(x - px, z - pz) > 55) continue;   // haie d'honneur de paladins (décor : ils ne bougent pas, n'attaquent pas)
       ent("cgp" + C.id + i, GUARD_MAKE(C.guards[i][3]), x * TS, z * TS, dir, 11); }
@@ -9575,8 +9577,8 @@ void main() {
       if (!ROADG && dr < 260) { ROADG = buildRoad(); SC.add(ROADG); }
       if (ROADG) ROADG.visible = dr < 300;
       let built = 0;
-      for (const m of MON) { const d = Math.min(dRect(px, pz, m.r), m.f === buildColosseum && window.WATCHD ? Math.max(0, WATCHD(COL.x, COL.z) - COL.A) : 1e9); if (!m.g && d < 230 && built < 1) { m.g = m.f(); SC.add(m.g); built++; } if (m.g) m.g.visible = d < 280; }
-      for (const K of CHK) { const d = dRect(px, pz, [K.x0, K.z0, K.x1, K.z1]); if (!K.g && d < 150 && built < 1) { buildChunk(K); built++; } if (K.g) K.g.visible = d < 200; if (K.gi) K.gi.visible = d < 70; }
+      for (const m of MON) { const d = Math.min(dRect(px, pz, m.r), m.f === buildColosseum && window.WATCHD ? Math.max(0, WATCHD(COL.x, COL.z) - COL.A) : 1e9); if (!m.g && d < 230 * (window.HZK || 1) && built < 1) { m.g = m.f(); SC.add(m.g); built++; } if (m.g) m.g.visible = d < 280 * (window.HZK || 1); }
+      for (const K of CHK) { const d = dRect(px, pz, [K.x0, K.z0, K.x1, K.z1]); if (!K.g && d < 150 && built < 1) { buildChunk(K); built++; } if (K.g) K.g.visible = d < 200 * (window.HZK || 1); if (K.gi) K.gi.visible = d < 70; }
       if (window.CHON && typeof ent === "function" && (Math.hypot(px - COL.x, pz - COL.z) < COL.A + 60 || (window.WATCHD && WATCHD(COL.x, COL.z) < 150))) {   // spectateurs sur les gradins
         const now = Date.now(), fightHere = typeof fight !== "undefined" && fight && typeof ARN !== "undefined" && ARN === 5, per = fightHere ? 5200 : 21000;
         for (let k = 0; k < SPEC.length; k++) { const sp = SPEC[k]; if (Math.hypot(sp.x - px, sp.z - pz) > 95 && !(window.WATCHD && WATCHD(sp.x, sp.z) < 160)) continue;
@@ -10518,8 +10520,8 @@ void main() {
       const dCol = Math.min(dRect(px, pz, [COL.x - COL.A, COL.z - COL.B, COL.x + COL.A, COL.z + COL.B]), window.WATCHD ? Math.max(0, WATCHD(COL.x, COL.z) - COL.A) : 1e9);
       if (!COLG && dCol < 260) { COLG = buildColosseum(); SC.add(COLG); built++; }
       if (COLG) COLG.visible = dCol < 320;
-      for (const m of MON) { const d = dRect(px, pz, m.r); if (!m.g && d < 240 && !built) { m.g = m.f(); SC.add(m.g); built++; } if (m.g) m.g.visible = d < 300; }
-      let best = null, bd = 1e9; for (const K of CHKS) { const d = dRect(px, pz, [K.x0, K.z0, K.x1, K.z1]); if (K.g) K.g.visible = d < 195; else if (d < 165 && d < bd) { bd = d; best = K; } }
+      for (const m of MON) { const d = dRect(px, pz, m.r); if (!m.g && d < 240 * (window.HZK || 1) && !built) { m.g = m.f(); SC.add(m.g); built++; } if (m.g) m.g.visible = d < 300 * (window.HZK || 1); }
+      let best = null, bd = 1e9; for (const K of CHKS) { const d = dRect(px, pz, [K.x0, K.z0, K.x1, K.z1]); if (K.g) K.g.visible = d < 195 * (window.HZK || 1); else if (d < 165 && d < bd) { bd = d; best = K; } }
       if (best && !built) buildChunk(best);
       // coupe des étages : dans une maison, les murs et les toits au-dessus de 2,3 m disparaissent autour du joueur (on voit la pièce d'en haut)
       const inside = lotAt(Math.floor(px), Math.floor(pz)); RCUT.value.set(px, pz, 0, 2.3);   // v165 : plus de coupe des étages, le plafond reste
@@ -13221,7 +13223,7 @@ function vrBuildVillage(V) {
   root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; }); root.updateMatrixWorld(true);
 }
 function vrUpdate(px, pz) {
-  for (const V of VR.vil) { const d = Math.min(Math.hypot(V.cx - px, V.cz - pz), window.WATCHD ? WATCHD(V.cx, V.cz) : 1e9); if (!V.built && d < 230 && typeof MAP !== "undefined" && MAP.length >= MH) vrBuildVillage(V); if (V.grp) V.grp.visible = d < 260 && !(typeof DGI !== "undefined" && DGI.on); }
+  for (const V of VR.vil) { const d = Math.min(Math.hypot(V.cx - px, V.cz - pz), window.WATCHD ? WATCHD(V.cx, V.cz) : 1e9); if (!V.built && d < 230 * (window.HZK || 1) && typeof MAP !== "undefined" && MAP.length >= MH) vrBuildVillage(V); if (V.grp) V.grp.visible = d < 260 * (window.HZK || 1) && !(typeof DGI !== "undefined" && DGI.on); }
 }
 function vrBuildAll() { for (const V of VR.vil) if (!V.built) vrBuildVillage(V); }
 // ---------- salle du trône (été) : estrade, trône, tapis ; enseignes ----------
@@ -14332,12 +14334,20 @@ function ldWallGeo(g, b, W) {
   g.box("ashlar", x0 + (al ? 0.25 : 0), 0, z0 + (al ? 0 : 0.25), x1 - (al ? 0.25 : 0), H, z1 - (al ? 0 : 0.25), { col }); g.box("ashlar", x0 + (al ? 0.1 : 0), 0, z0 + (al ? 0 : 0.1), x1 - (al ? 0.1 : 0), 0.7, z1 - (al ? 0 : 0.1), { col: [0.82, 0.82, 0.82] });
   for (let u = 0; u < 8; u += 2) for (const s of [0, 1]) { if (al) { const xx = s ? x1 - 0.65 : x0 + 0.25; g.box("ashlar", xx, H, z0 + u + 0.1, xx + 0.4, H + 0.75, z0 + u + 1.1, { col }); } else { const zz = s ? z1 - 0.65 : z0 + 0.25; g.box("ashlar", x0 + u + 0.1, H, zz, x0 + u + 1.1, H + 0.75, zz + 0.4, { col }); } }
 }
+function ar386St(ro, H) { return { t: [1.5 * Math.PI - 0.45, 1.5 * Math.PI + 0.45], L: Math.max(6, H / 0.5) }; }   /* v386 : escaliers des arènes de pierre, de chaque côté de la porte */
 function ldArenaGeo(g, b, W) {
   const M = LD_MOD[b[1]], c = ldArenaC(b), rf = M.rf, ro = M.ro, nT = Math.max(2, Math.floor((ro - rf - 1.6) / 1.1)), H = 1.7 + nT * 0.6, col = W ? [0.88, 0.92, 1.0] : null, seg = ro > 26 ? 64 : 48;
   const prof = [[ro, 0], [ro, H + 1.1], [ro - 0.7, H + 1.1], [ro - 0.7, H]]; let r = ro - 0.7, h = H;
   for (let i = 0; i < nT; i++) { r -= (ro - 0.7 - rf - 0.5) / nT; prof.push([r, h]); h -= 0.6; prof.push([r, h]); }
   prof.push([rf + 0.5, 2.3], [rf, 2.3], [rf, 0]);
-  g.lathe("ashlar", VF0, c.x, 0, c.y, prof, { seg, cap: 0, col }); g.lathe("sand", VF0, c.x, 0.05, c.y, [[rf + 0.2, 0], [0, 0]], { seg, cap: 0 });
+  { const SG = ar386St(ro, H), gp = 1.15 / ro, a0 = SG.t[0], a1 = SG.t[1], sgA = (x, y) => Math.max(4, Math.round(seg * (y - x) / (2 * Math.PI)));   /* v386 : parapet ouvert au-dessus des 2 escaliers */
+    g.lathe("ashlar", VF0, c.x, 0, c.y, [[ro, 0], [ro, H]].concat(prof.slice(3)), { seg, cap: 0, col });
+    for (const A of [[a0 + gp, a1 - gp], [a1 + gp, a0 - gp + 2 * Math.PI]]) g.lathe("ashlar", VF0, c.x, 0, c.y, [[ro, H]].concat(prof.slice(1, 4)), { seg: sgA(A[0], A[1]), cap: 0, arc: A, col });
+    const F = VF0f(c.x, c.y), N = Math.ceil(SG.L / 0.4), d = SG.L / N;
+    for (const t of SG.t) { const T = vFrot(F, t - Math.PI / 2, 0, 0, 0);
+      for (let k = 0; k < N; k++) { const h = H * (1 - (k + 0.5) / N); g.fbox("ashlar", T, -1.1, 0, ro + k * d, 1.1, h, ro + (k + 1) * d + 0.02, { col });
+        for (const s of [-1, 1]) g.fbox("ashlar", T, s > 0 ? 1.1 : -1.4, 0, ro + k * d, s > 0 ? 1.4 : -1.1, h + 0.9, ro + (k + 1) * d + 0.02, { col: [0.85, 0.85, 0.85] }); } } }
+  g.lathe("sand", VF0, c.x, 0.05, c.y, [[rf + 0.2, 0], [0, 0]], { seg, cap: 0 });
   g.lathe("ashlar", VF0, c.x, 0, c.y, [[ro + 0.5, 0], [ro + 0.5, 0.8], [ro, 0.8]], { seg, cap: 0, col: [0.82, 0.82, 0.82] });
   for (let i = 0; i < 12; i++) { const t = (i + 0.5) / 12 * Math.PI * 2, x = c.x + Math.cos(t) * (ro - 0.35), z = c.y + Math.sin(t) * (ro - 0.35); g.box("timber", x - 0.06, H + 1.1, z - 0.06, x + 0.06, H + 4.2, z + 0.06, { grain: 1 }); g.box("cloth", x - 0.03, H + 3.0, Math.sin(t) >= 0 ? z : z - 0.9, x + 0.03, H + 4.1, Math.sin(t) >= 0 ? z + 0.9 : z, { col: i % 2 ? (W ? VC.blue : VC.red) : VC.gold }); }
   g.box("dark", c.x - 1.7, 0, c.y - ro - 0.12, c.x + 1.7, 3.2, c.y - ro + 0.3, { col: [0.25, 0.22, 0.2] }); g.box("ashlar", c.x - 2.3, 0, c.y - ro - 0.35, c.x - 1.7, 3.8, c.y - ro + 0.2, { col: [0.9, 0.9, 0.9] }); g.box("ashlar", c.x + 1.7, 0, c.y - ro - 0.35, c.x + 2.3, 3.8, c.y - ro + 0.2, { col: [0.9, 0.9, 0.9] }); g.box("ashlar", c.x - 2.5, 3.2, c.y - ro - 0.4, c.x + 2.5, 3.9, c.y - ro + 0.2, { col: [0.9, 0.9, 0.9] });
@@ -14411,12 +14421,12 @@ function ldFrame(now, tags, labs) {
   if (now - LD.last > 400) { LD.last = now; ldSync(now); ldRestore(now); }
   const px = P.x / TS, pz = P.y / TS, dg = typeof DGI !== "undefined" && DGI.on; let mounted = 0;
   for (const [, o] of LD.objs) { const dP = Math.hypot(o.cx - px, o.cz - pz) - o.rad, d = Math.min(dP, window.WATCHD ? WATCHD(o.cx, o.cz) - o.rad : 1e9);   // v221 : aussi quand un écran la regarde
-    if (!o.grp && !o.fail && d < 200 && !mounted && LD_MOD[o.t].kind !== "castle") { mounted = 1; try { ldMount(o); } catch (e) { o.fail = 1; console.error("LD rendu " + o.t, e); } }
-    if (o.grp) o.grp.visible = d < 240 && !dg;
+    if (!o.grp && !o.fail && d < 200 * (window.HZK || 1) && !mounted && LD_MOD[o.t].kind !== "castle") { mounted = 1; try { ldMount(o); } catch (e) { o.fail = 1; console.error("LD rendu " + o.t, e); } }
+    if (o.grp) o.grp.visible = d < 240 * (window.HZK || 1) && !dg;
     if (labs && dP < 30 && !dg && (LD_MOD[o.t].kind === "arena" || LD_MOD[o.t].kind === "church" || LD_MOD[o.t].npc || o.t === "hall")) labs.push([(LD_MOD[o.t].kind === "arena" ? ldArenaG(o.b).x + ldArenaG(o.b).dx * (LD_MOD[o.t].ro + 1) : o.cx) * TS, (LD_MOD[o.t].kind === "arena" ? ldArenaG(o.b).y + ldArenaG(o.b).dz * (LD_MOD[o.t].ro + 1) : o.cz) * TS, LD_MOD[o.t].kind === "arena" ? 6 : 8, LD_MOD[o.t].ic + " " + LD_MOD[o.t].nm.split(" + ")[0] + " — " + o.L.on, "#ffe7a0"]); }
   for (const L of ldGet().L) { const c = ldCa(L).C, B = ldCa(L).B, d = Math.hypot(Math.max(B[0] - px, 0, px - B[2]), Math.max(B[1] - pz, 0, pz - B[3])), k = L.id + "|" + JSON.stringify(L.p); let G = LD.marks.get(k);
-    if (!G && d < 260) { G = ldMarkGeo(L.p, L.o === save.pid ? 0xffd24a : 0x7ab8ff, true); SC.add(G); LD.marks.set(k, G); }
-    if (G) G.visible = d < 300 && !dg;
+    if (!G && d < 260 * (window.HZK || 1)) { G = ldMarkGeo(L.p, L.o === save.pid ? 0xffd24a : 0x7ab8ff, true); SC.add(G); LD.marks.set(k, G); }
+    if (G) G.visible = d < 300 * (window.HZK || 1) && !dg;
     if (labs && !dg && Math.hypot(c[0] - px, c[1] - pz) < 70 && !L.b.length) labs.push([c[0] * TS, c[1] * TS, 3, "🚩 Domaine de " + L.on, "#ffe7a0"]); }
   try { ldModeFrame(now, px, pz); } catch (e) { if (!LD.err) { LD.err = 1; console.warn("LD mode", e); } }
 }
@@ -14725,7 +14735,7 @@ function ldArenaWoodGeo(g, b, W) {
   const pol = (r, t, y) => vP(F, Math.cos(t) * r, y, Math.sin(t) * r), Fr = t => vFrot(F, t - PI / 2, 0, 0, 0), inGate = (t, m) => Math.abs(((t - PI / 2 + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) < ga + (m || 0);
   const wd = W ? [0.92, 0.96, 1.04] : [1, 1, 1], dk = [0.62 * wd[0], 0.56 * wd[1], 0.5 * wd[2]], lt = [1.12 * wd[0], 1.02 * wd[1], 0.9 * wd[2]], c1 = W ? VC.blue : VC.green;
   const roofH = r => H + 4.9 - (r - rIn) * (1.4 / (ro + 0.9 - rIn));
-  const STW = b[0] === "warw1" ? arpSt(ro) : null, STA = STW ? [[A0, STW.t[1] - STW.dg], [STW.t[1] + STW.dg, STW.t[0] + 2 * PI - STW.dg], [STW.t[0] + 2 * PI + STW.dg, A1]] : null;   // v175 : escaliers extérieurs (parapet ouvert)
+  const STW = arpSt(ro),   /* v386 : escaliers extérieurs pour toutes les arènes en bois */ STA = STW ? [[A0, STW.t[1] - STW.dg], [STW.t[1] + STW.dg, STW.t[0] + 2 * PI - STW.dg], [STW.t[0] + 2 * PI + STW.dg, A1]] : null;   // v175 : escaliers extérieurs (parapet ouvert)
   const sgA = a => Math.max(4, Math.round(seg * (a[1] - a[0]) / (A1 - A0)));
   // sable
   g.lathe("sand", F, 0, 0.05, 0, [[rf + 0.2, 0], [0, 0]], { seg, cap: 0 });
@@ -15084,7 +15094,7 @@ function bbScoreboard(force) {
   g.fillText("B " + (BB.balls || 0) + "  P " + (BB.strikes || 0), 425, 122); g.fillText("R " + (BB.outs || 0), 425, 156); if (BBM.sbTex) BBM.sbTex.needsUpdate = true;
 }
 { const _ec = ensureChunks; ensureChunks = function () { _ec();
-    try { const d = Math.hypot(P.x / TS - BBO.hx, P.y / TS - (BBO.hz + 40)); if (!BBM.grp && d < 360 && !BBP.st) { BBM.grp = bbBuild(); SC.add(BBM.grp); } if (BBM.grp) BBM.grp.visible = d < 420; if (BBM.grp && BBM.grp.visible) bbScoreboard(); } catch (e) { console.warn("BASEBALL build", e); } }; }
+    try { const d = Math.hypot(P.x / TS - BBO.hx, P.y / TS - (BBO.hz + 40)); if (!BBM.grp && d < 360 * (window.HZK || 1) && !BBP.st) { BBM.grp = bbBuild(); SC.add(BBM.grp); } if (BBM.grp) BBM.grp.visible = d < 420 * (window.HZK || 1); if (BBM.grp && BBM.grp.visible) bbScoreboard(); } catch (e) { console.warn("BASEBALL build", e); } }; }
 
 // ---------- équipes : PNJ nommés aux cotes FIXES (toujours les mêmes d'une partie à l'autre, dans l'ordre des frappeurs) ----------
 // con = contact · pui = puissance · vit = vitesse · def = gant · bra = bras · oei = œil (discipline) ; lanceurs : vel = vélocité · ctl = contrôle · eff = effet. Sur 99.
@@ -16000,7 +16010,7 @@ function bbCageBuild() {   // cage simple : tapis de terre, marbre, machine à l
 const BB_COACHN = { nm: "Entraîneur des frappeurs", col: "#8a5a22" };
 function bbCageDraw(tags) {
   const x = BBO.hx + BB_COACH[0], z = BBO.hz + BB_COACH[1], d = Math.hypot(P.x / TS - x, P.y / TS - z);
-  if (!BBCG.grp && d < 300) { BBCG.grp = bbCageBuild(); SC.add(BBCG.grp); } if (BBCG.grp) BBCG.grp.visible = d < 380;
+  if (!BBCG.grp && d < 300 * (window.HZK || 1)) { BBCG.grp = bbCageBuild(); SC.add(BBCG.grp); } if (BBCG.grp) BBCG.grp.visible = d < 380 * (window.HZK || 1);
   if (d < 70) { const e = ent("bbCoach", () => window.CHON ? char3(Object.assign(npcLook(BB_COACHN.nm, BB_COACHN.col), { w: 0 })) : human3(BB_COACHN.col), x * TS, z * TS, -Math.PI / 2, 11); tags.push([x * TS, z * TS, e, "🏏 " + BB_COACHN.nm, "#cfe3ff"]); }
   const near = !BB.on && !BB.spec && d < 3.2; if (near && !BBCG.open) { BBCG.open = true; bbCageUi(); bbCageEl.style.display = "block"; } else if (!near && BBCG.open) { BBCG.open = false; bbCageEl.style.display = "none"; }
 }
@@ -16050,7 +16060,7 @@ function bbDrillBuild() {   // petit kiosque en bois : comptoir, toit, seau de b
 const BB_DRCOACH = { nm: "Entraîneur de défensive", col: "#2a5ab8" };
 function bbDrillDraw(tags) {
   const x = BBO.hx + BB_DRILL[0], z = BBO.hz + BB_DRILL[1], d = Math.hypot(P.x / TS - x, P.y / TS - z);
-  if (!BBDR.grp && d < 300) { BBDR.grp = bbDrillBuild(); SC.add(BBDR.grp); } if (BBDR.grp) BBDR.grp.visible = d < 380;
+  if (!BBDR.grp && d < 300 * (window.HZK || 1)) { BBDR.grp = bbDrillBuild(); SC.add(BBDR.grp); } if (BBDR.grp) BBDR.grp.visible = d < 380 * (window.HZK || 1);
   if (d < 70) { const e = ent("bbDrCoach", () => window.CHON ? char3(Object.assign(npcLook(BB_DRCOACH.nm, BB_DRCOACH.col), { w: 4 })) : human3(BB_DRCOACH.col), x * TS, z * TS, -Math.PI / 2, 11); tags.push([x * TS, z * TS, e, "🥎 " + BB_DRCOACH.nm, "#cfe3ff"]); }
   const near = !BB.on && !BB.spec && d < 3.2; if (near && !BBDR.open) { BBDR.open = true; bbDrillUi(); bbDrillEl.style.display = "block"; } else if (!near && BBDR.open) { BBDR.open = false; bbDrillEl.style.display = "none"; }
 }
@@ -17420,7 +17430,7 @@ function stFireTick(dt) {
 const STL = { on: false, k: 0, t: performance.now(), view: false };
 function stTick() {
   const px = P.x / TS, pz = P.y / TS, d = Math.min(Math.hypot(px - STD.hx, pz - (STD.hz + 30)), (window.WATCHD ? WATCHD(STD.hx, STD.hz + 30) : 1e9)), now = performance.now(), dt = Math.min(0.1, (now - STL.t) / 1000); STL.t = now;
-  if (!STD.grp && d < 1150 && !window.DGON) { STD.grp = stBuild(); SC.add(STD.grp); }
+  if (!STD.grp && d < 1150 * (window.HZK || 1) && !window.DGON) { STD.grp = stBuild(); SC.add(STD.grp); }
   if (!STD.grp) return; const vis = d < 1300 && !window.DGON; STD.grp.visible = vis; stFireTick(dt); if (!vis) { for (const L of STD.sp) L.sp.visible = false; return; }
   const t = now / 1000; for (const f of STD.anim) f(t); if (BBP.st) bbScoreboard();
   const nt = typeof NIGHT === "number" ? NIGHT : 0; if (!STL.on && nt > 0.86) STL.on = true; else if (STL.on && nt < 0.72) STL.on = false;
@@ -17914,7 +17924,7 @@ GALTEX.water_ripple = "data:image/jpeg;base64,a037c8e350566cb7";
   NPCS.push({ k: "shop", n: "Marchand des Catacombes", l: 10, x: (KM.x - 12.8) * TS, y: (KM.z + 17) * TS, col: "#c8a060", icon: "💰" });   // v67 : à droite des marches
   { const _u = update; update = function (dt, now) { _u(dt, now);
       try { const d = Math.hypot(P.x / TS - KM.x, P.y / TS - KM.z);
-        if (!KEX && d < 450 && !window.DGON) { KEX = mausoleum(); SC.add(KEX); }
+        if (!KEX && d < 450 * (window.HZK || 1) && !window.DGON) { KEX = mausoleum(); SC.add(KEX); }
         if (KEX) KEX.visible = !window.DGON && d < 700;
       } catch (e) { console.error("Catacombes : mausolée", e); } }; }
   // ---------- dégâts : Duel de Sang contre un gladiateur PNJ −30 % · donjon hardcore +10 % ----------
@@ -18700,7 +18710,7 @@ window.MG_TEX = {"coast_sand_01_diff":"data:image/jpeg;base64,674d063c28381abf
   }
   function mpTick(tags) {
     const px = P.x / TS, pz = P.y / TS, d = Math.hypot(px - (X0 + X1) / 2, pz - (Z0 + Z1) / 2);
-    if (!MPT.g && d < 330 && !window.DGON) { MPT.g = mgBuild(); SC.add(MPT.g); FX.rankS = ""; } else if (MPT.g && d > 460) { SC.remove(MPT.g); MPT.g = null; FX.aim = []; }
+    if (!MPT.g && d < 330 * (window.HZK || 1) && !window.DGON) { MPT.g = mgBuild(); SC.add(MPT.g); FX.rankS = ""; } else if (MPT.g && d > 460 * (window.HZK || 1)) { SC.remove(MPT.g); MPT.g = null; FX.aim = []; }
     if (MPT.g) { MPT.g.visible = !window.DGON; const t = performance.now() / 1000;
       if (FX.wtex) FX.wtex.offset.set(t * 0.012, t * 0.007);
       if (FX.lampM) { const n = typeof NIGHT === "number" ? NIGHT : 0; FX.lampM.emissiveIntensity = 0.2 + 1.6 * Math.max(0, Math.min(1, (n - 0.55) / 0.3)); }
@@ -20238,11 +20248,11 @@ Object.assign(ANM, {"Sit_Stand_Up":{"dur":4.4333,"n":134,"loop":0,"q":"0f3df321
     const P0 = save.mxPend && save.mxPend[ar]; if (!P0 || (!P0.g && !P0.loot.length)) return false;
     let msg = "🎟️ Gains des combats versés :"; if (P0.g) { save.gold += P0.g; msg += " " + P0.g.toLocaleString("fr-FR") + " or"; }
     let items = 0; for (const L of P0.loot) {
-      const bl = Math.max(1, Math.min(MAXLVL, save.lvl + 2));   /* v276 : niveau du parieur + 2 */
-      if (L.k === "glad") { addItem(randomDrop(bl, true)); items++; }
+      const bl = Math.max(1, Math.min(MAXLVL + 2, save.lvl + 2));   /* v380 : niv 25 → objets 27 capés ; v276 : niveau du parieur + 2 */
+      if (L.k === "glad") { const it = randomDrop(bl, true); addItem(it); items++; (P0.nm || (P0.nm = [])).push(itemName(it) + " niv " + bl); }   /* v383 : on voit le niveau */
       else if (L.k === "boss") { const bb = BOSS_BOOKS[L.t] || []; let got = 0; for (const [sp, p] of bb) if (Math.random() < p) { addItem(makeBook(sp)); got++; items++; }
         if (!bb.length) { addItem(randomDrop(bl, true)); items++; } else if (!got) toast("📕 " + MOBT[L.t].n + " n'a pas laissé de livre cette fois…"); } }
-    if (items) msg += " + " + items + " objet" + (items > 1 ? "s" : ""); toast(msg + " !"); delete save.mxPend[ar]; if (typeof markSave === "function") markSave(); try { sfx("lvl"); } catch (e) { } return true;
+    if (items) msg += " + " + items + " objet" + (items > 1 ? "s" : "") + (P0.nm && P0.nm.length ? " (" + P0.nm.join(", ") + ")" : ""); delete P0.nm; toast(msg + " !"); delete save.mxPend[ar]; if (typeof markSave === "function") markSave(); try { sfx("lvl"); } catch (e) { } return true;
   }
   function settle(C) {   // fin du programme : gains (simples + combinés) et butin, à toucher chez le bookmaker
     if (C.settled) return; C.settled = true; const P0 = pend(C.ar); let g = 0, lost = 0; const lootF = new Set();
@@ -21408,8 +21418,8 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     CAS.k = inside(lx, lz) && !window.DGON ? floorOf(CAS.y + 0.01) : -1; if (CAS.k < 0 && inside(lx, lz) && CAS.y > -0.5 && !window.DGON) CAS.k = 0;
     if (d > 420 || window.DGON) { if (CAS.EXT) CAS.EXT.visible = false; CAS.FG.forEach(g => g.visible = false); syncNpcs(-9); if (AMB) AMB.intensity = 0; return; }
     let built = 0;
-    if (!CAS.EXT && d < 340) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
-    if (CAS.EXT) { CAS.EXT.visible = d < 420; if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
+    if (!CAS.EXT && d < 340 * (window.HZK || 1)) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
+    if (CAS.EXT) { CAS.EXT.visible = d < 420 * (window.HZK || 1); if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
     const inCore = CAS.k >= 0 && lx < CW0 + 6 && Math.abs(lz) < 7;
     CAS.bt = (CAS.bt || 0) - 1;
     for (let k = 0; k < 6; k++) { const want = CAS.k >= 0 ? Math.abs(k - CAS.k) <= 1 : (k <= 2 ? d < 90 : d < 35);
@@ -22298,7 +22308,7 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     // fauteuils royaux de velours (de place en place, face à l'arène)
     for (let i = 0; i < 24; i++) { const t = (i + 0.5) / 24 * Math.PI * 2; if (isGate(t) || gates.some(g => Math.abs(Math.atan2(Math.sin(t - g), Math.cos(t - g))) < 0.12)) continue; const a = P(t, COL.FA + 2.2, COL.FB + 2.2); chair(B, a[0], y, a[1], Math.atan2(-a[0], -a[1]) + Math.PI, "vel"); }
     B.build(G); G.position.set(X, 0, Z); return G; }
-  { const _u = update; update = function (dt, now) { _u(dt, now); try { const d = Math.hypot(P.x / TS - MEGA.col.x, P.y / TS - MEGA.col.z); if (!ROY && d < 260) { ROY = buildRoyal() || new THREE.Group(); SC.add(ROY); } if (ROY) ROY.visible = d < 300 && !window.DGON; } catch (e) { console.warn("Loge royale", e); ROY = new THREE.Group(); } }; }
+  { const _u = update; update = function (dt, now) { _u(dt, now); try { const d = Math.hypot(P.x / TS - MEGA.col.x, P.y / TS - MEGA.col.z); if (!ROY && d < 260 * (window.HZK || 1)) { ROY = buildRoyal() || new THREE.Group(); SC.add(ROY); } if (ROY) ROY.visible = d < 300 * (window.HZK || 1) && !window.DGON; } catch (e) { console.warn("Loge royale", e); ROY = new THREE.Group(); } }; }
   // ---------- carte du monde : plan du casino (et nouvel emplacement des Catacombes)
   window.CASMAP = function (g, Pm, Ls) {
     const R = (x0, z0, x1, z1, f, s) => { const [a, b] = Pm(WX(x0), WZ(z0)), [c, d] = Pm(WX(x1), WZ(z1)); g.fillStyle = f; g.fillRect(a, b, c - a, d - b); if (s) { g.strokeStyle = s; g.lineWidth = Ls(0.5); g.strokeRect(a, b, c - a, d - b); } };
@@ -23135,8 +23145,8 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     CAS.k = inside(lx, lz) && !window.DGON ? floorOf(CAS.y + 0.01) : -1; if (CAS.k < 0 && inside(lx, lz) && CAS.y > -0.5 && !window.DGON) CAS.k = 0;
     if (d > 420 || window.DGON) { if (CAS.EXT) CAS.EXT.visible = false; CAS.FG.forEach(g => g.visible = false); syncNpcs(-9); if (AMB) AMB.intensity = 0; return; }
     let built = 0;
-    if (!CAS.EXT && d < 340) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
-    if (CAS.EXT) { CAS.EXT.visible = d < 420; if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
+    if (!CAS.EXT && d < 340 * (window.HZK || 1)) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
+    if (CAS.EXT) { CAS.EXT.visible = d < 420 * (window.HZK || 1); if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
     const inCore = CAS.k >= 0 && lx < CW0 + 6 && Math.abs(lz) < 7;
     CAS.bt = (CAS.bt || 0) - 1;
     for (let k = 0; k < 6; k++) { const want = CAS.k >= 0 ? Math.abs(k - CAS.k) <= 1 : (k <= 2 ? d < 90 : d < 35);
@@ -24704,8 +24714,8 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     CAS.k = inside(lx, lz) && !window.DGON ? floorOf(CAS.y + 0.01) : -1; if (CAS.k < 0 && inside(lx, lz) && CAS.y > -0.5 && !window.DGON) CAS.k = 0;
     if (d > 420 || window.DGON) { if (CAS.EXT) CAS.EXT.visible = false; CAS.FG.forEach(g => g.visible = false); syncNpcs(-9); if (AMB) AMB.intensity = 0; return; }
     let built = 0;
-    if (!CAS.EXT && d < 340) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
-    if (CAS.EXT) { CAS.EXT.visible = d < 420; if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
+    if (!CAS.EXT && d < 340 * (window.HZK || 1)) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
+    if (CAS.EXT) { CAS.EXT.visible = d < 420 * (window.HZK || 1); if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
     const inCore = CAS.k >= 0 && lx < CW0 + 6 && Math.abs(lz) < 7;
     CAS.bt = (CAS.bt || 0) - 1;
     for (let k = 0; k < 6; k++) { const want = CAS.k >= 0 ? Math.abs(k - CAS.k) <= 1 : (k <= 2 ? d < 90 : d < 35);
@@ -26350,8 +26360,8 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
     CAS.k = inside(lx, lz) && !window.DGON ? floorOf(CAS.y + 0.01) : -1; if (CAS.k < 0 && inside(lx, lz) && CAS.y > -0.5 && !window.DGON) CAS.k = 0;
     if (d > 420 || window.DGON) { if (CAS.EXT) CAS.EXT.visible = false; CAS.FG.forEach(g => g.visible = false); syncNpcs(-9); if (AMB) AMB.intensity = 0; return; }
     let built = 0;
-    if (!CAS.EXT && d < 340) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
-    if (CAS.EXT) { CAS.EXT.visible = d < 420; if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
+    if (!CAS.EXT && d < 340 * (window.HZK || 1)) { try { casMats(); CAS.EXT = buildExterior(); SC.add(CAS.EXT); } catch (e) { console.error("Casino : extérieur", e); CAS.EXT = new THREE.Group(); } built++; }
+    if (CAS.EXT) { CAS.EXT.visible = d < 420 * (window.HZK || 1); if (CAS.EXT.userData.detail) CAS.EXT.userData.detail.visible = CAS.k < 0 ? d < 170 : CAS.k === 0 || CAS.k === 5; }
     const inCore = CAS.k >= 0 && lx < CW0 + 6 && Math.abs(lz) < 7;
     CAS.bt = (CAS.bt || 0) - 1;
     for (let k = 0; k < 6; k++) { const want = CAS.k >= 0 ? Math.abs(k - CAS.k) <= 1 : (k <= 2 ? d < 90 : d < 35);
@@ -27588,8 +27598,8 @@ window.SFXD = {"fgrass":["data:audio/ogg;base64,T2dnUwACAAAAAAAAAAClFhlMAAAAAP6G
   KT.grp = null;
   function kTick() {
     const px = P.x / TS, pz = P.y / TS, d = Math.min(Math.hypot(px - 1535, pz - 2270), (window.WATCHD ? WATCHD(1535, 2270) : 1e9)), dg = !!window.DGON;
-    if (!KT.grp && !KT.err && d < 900 && !dg) { try { KT.grp = kBuild(); SC.add(KT.grp); } catch (e) { KT.err = 1; console.error("KARTING", e); } }
-    if (KT.grp) { KT.grp.visible = d < 1400 && !dg; if (KT.grp.visible && KT.flags) { const t = performance.now() / 1000; for (const f of KT.flags) { const p = f.geometry.attributes.position; for (let v = 0; v < p.count; v++) { const u = p.getX(v) + 0.8; p.setZ(v, Math.sin(t * 5 + u * 3 + f.position.z) * 0.12 * u); } p.needsUpdate = true; } } }
+    if (!KT.grp && !KT.err && d < 900 * (window.HZK || 1) && !dg) { try { KT.grp = kBuild(); SC.add(KT.grp); } catch (e) { KT.err = 1; console.error("KARTING", e); } }
+    if (KT.grp) { KT.grp.visible = d < 1400 * (window.HZK || 1) && !dg; if (KT.grp.visible && KT.flags) { const t = performance.now() / 1000; for (const f of KT.flags) { const p = f.geometry.attributes.position; for (let v = 0; v < p.count; v++) { const u = p.getX(v) + 0.8; p.setZ(v, Math.sin(t * 5 + u * 3 + f.position.z) * 0.12 * u); } p.needsUpdate = true; } } }
   }
   { const _cu = castleUpdate; castleUpdate = function (now, tags, labs) { _cu(now, tags, labs); try { kTick(); } catch (e) { if (!KT.e2) { KT.e2 = 1; console.error("KARTING", e); } } try { slTick(); } catch (e) { if (!SL.err) { SL.err = 1; console.error("LAMPADAIRES", e); } } }; }
 
@@ -34392,7 +34402,7 @@ float cFold(vec3 p){ float ax = abs(p.x), arm = smoothstep(SX, SX + .05, ax), s 
         const px = P.x / TS, pz = P.y / TS, tN = performance.now(), ddt = Math.min(0.1, (tN - LX.t) / 1000); LX.t = tN;
         for (const I of LX.inst) { const d = Math.hypot(px - I.cx, pz - I.cz);
           if (!I.built && I.key === "imp" && d < 650 && !LX.busyB) { LX.busyB = 1; try { lxMount(I); } finally { LX.busyB = 0; } }
-          if (I.grp && I.key === "imp") I.grp.visible = d < 900 && !window.DGON;
+          if (I.grp && I.key === "imp") I.grp.visible = d < 900 * (window.HZK || 1) && !window.DGON;
           if (I.gd) I.gd.visible = d < 160; }
         const I = instAt(px, pz, 0);
         if (!I) LX.up = null; else { const [u, v] = I.loc(px, pz); LX.up = upNext(I.M, u, v, LX.up === I) ? I : null; }
@@ -35382,7 +35392,7 @@ window.MX_TEX = {"black_walnut_veneer_01_diff": "data:image/jpeg;base64,19a62ec
         for (const I of INST) { const d = I.d = Math.hypot(px - I.cx, pz - I.cz);
           if (!I.ext && !built && !dg && d < (I.parent ? 280 : 420)) { built = 1; mxMats(); I.ext = buildExterior(I); I.inner.add(I.ext); if (!I.root.parent) (I.parent || SC).add(I.root); }
           else if (I.ext && !I.int && !built && d < 120) { built = 1; I.int = buildInterior(I); I.inner.add(I.int); if (MXD.buildTables) try { I.int.add(MXD.buildTables(I)); } catch (e) { console.error("Domus Aurea : tables", e); } }
-          if (I.ext) I.ext.visible = d < 520 && !dg; if (I.int) I.int.visible = d < 110 && !dg; }
+          if (I.ext) I.ext.visible = d < 520 * (window.HZK || 1) && !dg; if (I.int) I.int.visible = d < 110 && !dg; }
         // niveau : posé par l'escalier, gardé sinon ; hors du palais → rez
         const I = instAt(px, pz); if (I !== MXD.cur) { MXD.cur = I; MXD.lvl = 0; }
         if (!I) { if (MXD.sw) { setSwim(""); MXD.sw = null; } }
@@ -36865,7 +36875,7 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
     const px = P.x / TS, pz = P.y / TS, dg = !!window.DGON, k = lvlOf(P.elev || 0); let built = 0, inI = null;
     for (const I of INST) {
       const d = I.d = Math.hypot(Math.max(0, I.x0 - px, px - I.x1), Math.max(0, I.z0 - pz, pz - I.z1)), C = PBLD[I.part];
-      if (!dg && !I.ext && d < 480 && !built) { if (!C.ext) { C.ext = buildPart(I.part, -1); built = 1; } else { I.ext = cloneG(C.ext); I.inner.add(I.ext); if (!I.root.parent) (I.parent || SC).add(I.root); } }
+      if (!dg && !I.ext && d < 480 * (window.HZK || 1) && !built) { if (!C.ext) { C.ext = buildPart(I.part, -1); built = 1; } else { I.ext = cloneG(C.ext); I.inner.add(I.ext); if (!I.root.parent) (I.parent || SC).add(I.root); } }
       if (I.ext) I.ext.visible = !dg && d < 900;
       if (I.part !== "keep") continue;
       const [u, v] = I.loc(px, pz), inK = !dg && u > 24 && u < 144 && v > 12 && v < 78; if (!dg && inPB("keep", u, v)) inI = I;
@@ -37056,14 +37066,21 @@ window.CV_TEX = {"castle_brick_07_diff": "data:image/jpeg;base64,ec83fc835f3509
     if (!quiet) toast("👋 " + F.nm + " ne te suit plus"); }
   function folTick(dt, tags, labs, F0, sl) { const F = F0 || SOC.fol; if (!F) return;
     if ((typeof DGI !== "undefined" && DGI.on) || P.dead) return;
-    const s0 = sl || 0, back = (1.6 + 1.2 * Math.ceil(s0 / 2)) * TS, lo = s0 ? (s0 % 2 ? 1 : -1) * 1.3 * TS : 0, tx = F.cx != null ? F.cx : F.hold ? F.hold[0] : P.x - Math.cos(P.dir || 0) * back - Math.sin(P.dir || 0) * lo, ty = F.cy != null ? F.cy : F.hold ? F.hold[1] : P.y - Math.sin(P.dir || 0) * back + Math.cos(P.dir || 0) * lo, dx = tx - F.x, dy = ty - F.y, d = Math.hypot(dx, dy);
-    if (Math.hypot(P.x - F.x, P.y - F.y) > 28 * TS) { F.x = tx; F.y = ty; }
-    else if (d > 0.5 * TS) { const sp = clamp(d * 2.2, 1.3 * TS, 12 * TS) * dt, k = Math.min(1, sp / d); F.x += dx * k; F.y += dy * k; F.dir = Math.atan2(dy, dx); F.mv = sp / dt; }
-    else { F.mv = 0; let da = (P.dir || 0) - F.dir; da -= Math.round(da / 6.2832) * 6.2832; F.dir += da * 0.05; }   // v316 : angLerp n'existe pas ici (erreur → PNJ invisible à l'arrêt)
+    /* v379 : suiveur calme — attend debout, repart quand tu es à plus de 6 m, se place 4 m derrière (2 m entre chacun) */
+    if (SOC.hdF !== FR) { SOC.hdF = FR; const L = SOC.hdP || (SOC.hdP = [P.x, P.y]), mx = P.x - L[0], my = P.y - L[1]; if (Math.hypot(mx, my) > 0.3 * TS) { SOC.hd = Math.atan2(my, mx); L[0] = P.x; L[1] = P.y; } }
+    const s0 = sl || 0, rw = Math.floor(s0 / 3), cl = s0 % 3, back = (4 + 2 * rw) * TS, lo = (cl === 1 ? -2 : cl === 2 ? 2 : 0) * TS, hd = SOC.hd != null ? SOC.hd : (P.dir || 0);
+    const fix = F.cx != null || !!F.hold, pd = Math.hypot(P.x - F.x, P.y - F.y);
+    if (!fix && !F.go && pd > 6 * TS) F.go = 1;
+    const tx = F.cx != null ? F.cx : F.hold ? F.hold[0] : P.x - Math.cos(hd) * back - Math.sin(hd) * lo, ty = F.cy != null ? F.cy : F.hold ? F.hold[1] : P.y - Math.sin(hd) * back + Math.cos(hd) * lo, dx = tx - F.x, dy = ty - F.y, d = Math.hypot(dx, dy);
+    if (pd > 28 * TS) { F.x = tx; F.y = ty; F.go = 0; }
+    else if ((fix || F.go) && d > 0.4 * TS) { const sp = clamp(d * 2.2, 1.3 * TS, 12 * TS) * dt, k = Math.min(1, sp / d); F.x += dx * k; F.y += dy * k; F.dir = Math.atan2(dy, dx); F.mv = sp / dt; }
+    else { F.go = 0; F.mv = 0; let da = Math.atan2(P.y - F.y, P.x - F.x) - F.dir; da -= Math.round(da / 6.2832) * 6.2832; F.dir += da * Math.min(1, dt * 3); }
     let me = null; for (const [k, e] of ENT) if (typeof k === "string" && k.startsWith("me") && e.seen >= FR - 1) { me = e; break; }
     if (F.mxHide || (sl && window.CONCESSION && CONCESSION.TD && CONCESSION.TD.on) || (kartDrv && kartDrv()) || F.seated || (window.CONCESSION && CONCESSION.TD && CONCESSION.TD.pas === F)) return;   // v327 : passager
     RUNV = F.mv > 3.4 * TS; ANIMV = F.an && Date.now() - F.an.at < 1300 ? { an: F.an } : null; const e = ent("socf" + F.id, F.make, F.x, F.y, F.dir, 11); RUNV = false;
-    const ty3 = me ? me.g.position.y : 0; F.y3 += (ty3 - F.y3) * Math.min(1, dt * 6); e.g.position.y = F.y3; e.far = 1;
+    if (F.hold && F.hold[2] == null) F.hold[2] = F.y3 || (me ? me.g.position.y : 0);   /* v384 : hauteur gardée là où il attend (étage compris) */
+    const gy = () => { try { const v = elevAt(F.x, F.y); return isFinite(v) ? v : 0; } catch (er) { return 0; } };
+    const ty3 = F.hold ? F.hold[2] : F.cx != null || pd > 8 * TS || !me ? gy() : me.g.position.y; F.y3 += (ty3 - F.y3) * Math.min(1, dt * 6); e.g.position.y = F.y3; e.far = 1;   /* v384 : avant toujours la hauteur du joueur → il flottait */
     tags.push([F.x, F.y, e, (F.hb && F.hb.ko ? "💤 " : rec(F.id).a >= 100 ? "💛 " : "") + (window.HBR && rec(F.id).a >= 100 ? HBR.icon(F) : "") + F.nm, "#ffd94a"]); }
 
   // ---------- maison achetée à deux : il y est souvent ----------
@@ -37539,7 +37556,8 @@ SOC.api = { rec, pers, gearOf, lvlOf, gain, folStart, folStop, say, mark, il, Il
   let lockedAt = 0, gameExit = 0; const ve = document.exitPointerLock; document.exitPointerLock = function () { gameExit = performance.now(); return ve.apply(this, arguments); };
   document.addEventListener("pointerlockchange", () => { try { const t = performance.now(); if (real()) { lockedAt = t; return; } const held = lockedAt && t - lockedAt > 400; lockedAt = 0;
     if (!held || t - gameExit < 600 || free() || (typeof uiOpen === "function" && uiOpen())) return;
-    setTimeout(() => { try { if (!real() && !free() && !(typeof uiOpen === "function" && uiOpen()) && typeof toggleEsc === "function") toggleEsc(); } catch (e) { } }, 80); } catch (e) { } });
+    setTimeout(() => { try { if (!real() && !free() && !(typeof uiOpen === "function" && uiOpen()) && typeof LD !== "undefined" && LD.mode && typeof ldStop === "function") { ldStop(); toast("🏗️ Annulé"); return; }   /* v382 : Échap en construction = on arrête de construire, pas de menu */
+      if (!real() && !free() && !(typeof uiOpen === "function" && uiOpen()) && typeof toggleEsc === "function") toggleEsc(); } catch (e) { } }, 80); } catch (e) { } });
 })();
 
 </script>
@@ -37689,7 +37707,7 @@ SOC.api = { rec, pers, gearOf, lvlOf, gain, folStart, folStop, say, mark, il, Il
     const key = spot && L ? spot.key + "|" + L.c + L.a + L.n + (L.m || "") : "";
     if (key !== PK.key) { if (PK.grp) { SC.remove(PK.grp); PK.grp = null; } PK.key = key;
       if (key) { const g = new THREE.Group(), hi = KS.kartLook(L, 1), lo = KS.kartLook(L, 0); g.add(hi, lo); g.userData = { hi, lo }; g.position.set(spot.x, 0, spot.z); g.rotation.y = -spot.h; SC.add(g); PK.grp = g; PK.spot = spot; } }
-    if (PK.grp) { const d = Math.hypot(PK.spot.x - px, PK.spot.z - pz); PK.grp.visible = d < 500 && !window.DGON; PK.grp.userData.hi.visible = d < 30; PK.grp.userData.lo.visible = d >= 30; }
+    if (PK.grp) { const d = Math.hypot(PK.spot.x - px, PK.spot.z - pz); PK.grp.visible = d < 500 * (window.HZK || 1) && !window.DGON; PK.grp.userData.hi.visible = d < 30; PK.grp.userData.lo.visible = d >= 30; }
   }
   function turntableTick(now, px, pz) {
     const k = KG(), mine = window.myKartLook(), L = UI.on && UI.ed ? look(UI.ed) : mine && (k.park || "g") === "g" ? mine : DEF, show = UI.on || !mine || (k.park || "g") === "g";
@@ -37749,7 +37767,7 @@ SOC.api = { rec, pers, gearOf, lvlOf, gain, folStart, folStop, say, mark, il, Il
   function tick() {
     if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return;
     const px = P.x / TS0, pz = P.y / TS0, d = Math.hypot(px - (GX0 + GX1) / 2, pz - (GZ0 + GZ1) / 2), now = performance.now();
-    if (!G.grp && d < 450) build(); if (G.grp) { G.grp.visible = d < 600 && !window.DGON;
+    if (!G.grp && d < 450 * (window.HZK || 1)) build(); if (G.grp) { G.grp.visible = d < 600 * (window.HZK || 1) && !window.DGON;
       const inside = px > GX0 && px < GX1 && pz > GZ0 && pz < GZ1 + 0.2; G.roof.visible = !inside;
       const want = Math.hypot(px - (DX0 + DX1) / 2, pz - GZ1) < 7.5 || inside ? 1 : 0; G.open += (want - G.open) * 0.08; G.door.scale.y = Math.max(0.06, 1 - G.open); G.door.position.y = DH;
       if (G.grp.visible) turntableTick(now, px, pz); }
@@ -37874,7 +37892,7 @@ SOC.api = { rec, pers, gearOf, lvlOf, gain, folStart, folStop, say, mark, il, Il
       if (bd < tg.r + 1.6 * TS && t > H.atk) { H.atk = t + 1150 / agiAtk(H.agi); F.an = { n: Math.random() < 0.5 ? "Horizontal_Strike" : "Sword_360", at: t, r: 2.2 }; F.dir = Math.atan2(m.v.y - F.y, m.v.x - F.x);
         const dmg = Math.max(1, Math.round((rnd(1, H.dmax) + H.sword) * R.dmg)); setTimeout(() => { try { if (!H.ko && MOBS.some(o => o.id === m.id)) hitTarget(tg, dmg); } catch (e) { } }, 300); }
     } else {   // reste derrière toi et tire
-      F.cx = F.cy = null;
+      F.cx = F.cy = null; if (window.SOCCMD && SOCCMD.atk === m.id && bd > 9 * TS) { const a = Math.atan2(F.y - m.v.y, F.x - m.v.x); F.cx = m.v.x + Math.cos(a) * 8 * TS; F.cy = m.v.y + Math.sin(a) * 8 * TS; }   /* v386 */
       if (bd < 10 * TS && t > H.atk && H.en >= FIRE_COST && !(R.heal && (lowest(F) || { p: 1 }).p < 0.6)) { H.atk = t + 2200; H.en -= FIRE_COST; F.an = { n: "Cast_Fire", at: t, r: 1.6 }; F.dir = Math.atan2(m.v.y - F.y, m.v.x - F.x);
         const dmg = Math.max(1, Math.round((rnd(1, H.dmax) + H.sp + H.sword * 0.5) * R.dmg)), a = F.dir;
         setTimeout(() => { try { if (H.ko) return; shots.push({ x: F.x, y: F.y, vx: Math.cos(a) * FIRE_SPD, vy: Math.sin(a) * FIRE_SPD, life: Math.min(1.1, bd / FIRE_SPD), own: 2, fire: 1 }); sfx("fire"); } catch (e) { } }, 450);
@@ -39043,9 +39061,9 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
   function tick() {
     if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return;
     const px = P.x / TS0, pz = P.y / TS0, [lpx, lpz] = W2L(px, pz), d = Math.hypot(lpx - (LX0 + LX1) / 2, lpz - (LZ0 + LZ1) / 2), now = performance.now();
-    if (!G.grp && d < 400) build();
+    if (!G.grp && d < 400 * (window.HZK || 1)) build();
     if (G.grp && d < 200 && now - (G.decoT || 0) > 4000) { G.decoT = now; hideDeco(); }
-    if (G.grp) { G.grp.visible = d < 520 && !window.DGON;
+    if (G.grp) { G.grp.visible = d < 520 * (window.HZK || 1) && !window.DGON;
       const inside = lpx > BX0 && lpx < BX1 && lpz > BZ0 && lpz < BZ1; G.roof.visible = !inside;
       for (let i = 0; i < G.cars.length; i++) { const c = G.cars[i]; c.visible = (TD.on && TD.idx === i) || (G.grp.visible && Math.hypot(c.position.x - lpx, c.position.z - lpz) < 170); }
       // aperçu sur le plateau
@@ -40299,7 +40317,7 @@ window.CAR365K = {"sian":{"dims":[2.252,1.136,4.571],"mats":[{"n":"paint","role"
   function frame(tags) {
     if (typeof save === "undefined" || !save || (window.LOBBY && LOBBY.on)) return;
     const d = dist2c(), hide = !!window.DGON;
-    if (!G.built && d < 2600) { build(); for (const c of RC.cars) if (!c.me && !c.mesh) { c.mesh = getMesh(c); SC.add(c.mesh); place(c); } }
+    if (!G.built && d < 2600 * (window.HZK || 1)) { build(); for (const c of RC.cars) if (!c.me && !c.mesh) { c.mesh = getMesh(c); SC.add(c.mesh); place(c); } }
     if (G.grp) { G.grp.visible = !hide && d < 3200; for (const c of RC.cars) if (c.mesh && !c.me) c.mesh.visible = !c.gone && G.grp.visible && Math.hypot(c.x - P.x / TS0, c.z - P.y / TS0) < 1500; }
     // le bookmaker
     if (G.built && !hide && Math.hypot(P.x / TS0 - BKN.x, P.y / TS0 - BKN.z) < 60) { try { const X0 = BKN.x * TS0, Y0 = BKN.z * TS0, e = ent("gvbook", () => window.CHON ? char3(npcLook("Bookmaker du circuit", "#c8102e")) : human3("#c8102e"), X0, Y0, Math.PI / 2, 11); if (tags) tags.push([X0, Y0, e, "🎟️ Bookmaker du Grand Prix", "#ffd94a"]); } catch (e) { } }
@@ -42056,10 +42074,11 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
       try { if (u.vil != null && H330.k4Throne) { const th = H330.k4Throne(u.vil); x = th.x; z = th.z; } else if (H330.ordSeat) { const s = H330.ordSeat(); if (s) { x = s.x; z = s.z; } } } catch (e) { }
       if (x == null) continue; u.mode = "march"; u.goal = { x: x + (Math.random() - 0.5) * 12, z: z + (Math.random() - 0.5) * 12 }; u.path = null; u.after = "guard"; u.leash = 80; u.ag = 26; u.cmd = 0; u.tg = null; u.ft = null; n++; }
     return n; }
-  function uTarget() { let best = null, bs = 1e9; const d0 = P.dir || 0; try { const U = (window.H330 && H330.U) || [];
+  function uTarget() { let best = null, bs = 1e9; const d0 = (() => { try { const v = CAM.getWorldDirection(new THREE.Vector3()); if (Math.hypot(v.x, v.z) > 0.05) return Math.atan2(v.z, v.x); } catch (e) { } return P.dir || 0; })(); try { const U = (window.H330 && H330.U) || [];
       for (const o of U) { if (!o || o.h <= 0 || o.team === "me" || !(H330.enemies ? H330.enemies("me", o.team) : true)) continue; const dx = o.x - P.x, dy = o.y - P.y, d = Math.hypot(dx, dy) / TS; if (d > 40) continue;
         let da = Math.atan2(dy, dx) - d0; da -= Math.round(da / 6.2832) * 6.2832; da = Math.abs(da); const sc = da < 0.5 ? d : da < 1.2 && d < 12 ? d + 20 : d < 4 ? d + 40 : 1e9; if (sc < bs) { bs = sc; best = o; } } } catch (e) { } return [best, bs]; }
-  const who = (L, G) => [L.length ? nm(L) : "", G.length ? G.length + " garde" + (G.length > 1 ? "s" : "") : ""].filter(Boolean).join(" et ");
+  const pet = () => { try { return save.pet && PET && !PET.ko ? save.pet.n : ""; } catch (e) { return ""; } };   /* v386 : le familier obéit aussi */
+  const who = (L, G) => [L.length ? nm(L) : "", G.length ? G.length + " garde" + (G.length > 1 ? "s" : "") : "", pet() ? "🐾 " + pet() : ""].filter(Boolean).join(" et ");
   function follow() { const L = group(), G = UN(); if (!L.length && !G.length) return say("👥 Personne ne te suit");
     for (const F of L) F.hold = null; C.ret = 0; uFollow(G); say("🚶 " + who(L, G) + " : « On te suit ! »"); }
   function stay() { const L = group(), G = UN(); if (!L.length && !G.length) return say("👥 Personne ne te suit"); uStay(G);
@@ -42076,19 +42095,21 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     let n = 0; for (const F of L.slice()) { let r = null; try { r = SOC.api.rec(F.id); } catch (e) { } if (!r || r.a < 100) continue;
       const hid = r.lh != null && mine.includes(r.lh) ? r.lh : near(); F.hold = null; if (HWAIT.send(F.id, null, hid)) n++; }
     if (n) say("🏠 " + (n === 1 ? "1 ami rentre" : n + " amis rentrent") + " t'attendre à la maison"); else say("🏠 Seuls les amis (💛 100) peuvent t'attendre chez toi"); }
+  const aimDir = () => { try { const v = CAM.getWorldDirection(new THREE.Vector3()); if (Math.hypot(v.x, v.z) > 0.05) return Math.atan2(v.z, v.x); } catch (e) { } return P.dir || 0; };   /* v386 : direction de la caméra */
   function target() {   // la cible droit devant le joueur : le monstre le plus proche dans un cône devant, sinon le plus proche autour
-    let best = null, bs = 1e9; const d0 = P.dir || 0;
-    for (const m of MOBS || []) { if (!m || !m.v || m.dead) continue; const dx = m.v.x - P.x, dy = m.v.y - P.y, d = Math.hypot(dx, dy) / TS; if (d > 30) continue;
+    let best = null, bs = 1e9; const d0 = aimDir();
+    try { if (lastHitMob && Date.now() - lastHitMob.at < 8000) { const m = MOBS.find(o => o && o.id === lastHitMob.id && o.v && !o.dead); if (m && Math.hypot(m.v.x - P.x, m.v.y - P.y) / TS < 40) { best = m; bs = 5; } } } catch (e) { }   /* v386 : le monstre que tu frappes compte comme « devant » */
+    for (const m of MOBS || []) { if (!m || !m.v || m.dead) continue; const dx = m.v.x - P.x, dy = m.v.y - P.y, d = Math.hypot(dx, dy) / TS; if (d > 40) continue;
       let da = Math.atan2(dy, dx) - d0; da -= Math.round(da / 6.2832) * 6.2832; da = Math.abs(da);
       const sc = da < 0.5 ? d : da < 1.2 && d < 10 ? d + 20 : d < 4 ? d + 40 : 1e9; if (sc < bs) { bs = sc; best = m; } }
     return best; }
-  function attack() { const L = group(), G = UN(); if (!L.length && !G.length) return say("👥 Personne ne te suit");
+  function attack() { const L = group(), G = UN(); if (!L.length && !G.length && !pet()) return say("👥 Personne ne te suit");
     const m = target(), [o, os] = uTarget(); let ms = 1e9; if (m) { const dx = m.v.x - P.x, dy = m.v.y - P.y; ms = Math.hypot(dx, dy) / TS; }
     if (o && (!m || os <= ms)) { for (const u of G) { u.ft = o; u.tg = o; u.ret = 0; } say("⚔️ " + who(L, G) + " : « À l'attaque" + (o.nm ? " sur " + o.nm : "") + " ! »"); return; }
     if (!m) return say("⚔️ Aucune cible devant toi");
     C.atk = m.id; C.ret = 0; for (const u of G) { u.ft = null; } let nmT = ""; try { nmT = MOBT[m.t] && MOBT[m.t].n ? " " + MOBT[m.t].n : ""; } catch (e) { }
-    say("⚔️ " + nm(L) + " : « À l'attaque" + (nmT ? " sur" + nmT : "") + " ! »"); }
-  function retreat() { const L = group(), G = UN(); if (!L.length && !G.length) return say("👥 Personne ne te suit");
+    say("⚔️ " + who(L, []) + " : « À l'attaque" + (nmT ? " sur" + nmT : "") + " ! »"); }
+  function retreat() { const L = group(), G = UN(); if (!L.length && !G.length && !pet()) return say("👥 Personne ne te suit");
     C.atk = null; C.ret = Date.now() + 8000; for (const F of L) { F.hold = null; F.cx = F.cy = null; }
     uFollow(G); for (const u of G) { u.ft = null; u.tg = null; u.ret = Date.now() + 8000; } say("🛡️ " + who(L, G) + " : « Repli ! On revient vers toi. »"); }
   function help() { say("📋 Ordres aux amis et aux gardes — Inser : 🚶 suivez-moi · Origine : ✋ restez ici · Page↑ : 🏠 à la maison · Suppr : ⚔️ attaquez · Fin : 🛡️ repli"); }
@@ -42806,7 +42827,7 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
   if (typeof THREE === "undefined" || typeof PLANET === "undefined" || typeof GMAT === "undefined") return;
   const V = window.VUE363 = { k: 0, fl: 8, long: 0, far: 800, mesh: null, c: [1e9, 1e9], r3: 4, err: 0, ms: 0 };
   const ST = 16, N = 208, HALF = N * ST / 2, FLAT = 8, uN = { value: new THREE.Vector4(1e9, 1e9, 0, 0) }, uC = { value: new THREE.Vector2(1e9, 1e9) };
-  const riding = () => !window.DGON && !!((window.CARDRIVE && CARDRIVE.on) || (window.VOIT362 && VOIT362.PS && VOIT362.PS.on));
+  const riding = () => !window.DGON && (!!((window.CARDRIVE && CARDRIVE.on) || (window.VOIT362 && VOIT362.PS && VOIT362.PS.on)) || !!(window.HZ382 && HZ382.want()));   /* v382 : à pied aussi */
   V.riding = riding;
   function build() {
     const g = new THREE.PlaneGeometry(N * ST, N * ST, N, N).rotateX(-Math.PI / 2), n = g.attributes.position.count;
@@ -42836,7 +42857,7 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     V.k += ((on && !golf ? 1 : 0) - V.k) * q; if (!on && V.k < 0.004) V.k = 0;
     const px = P.x / TS, pz = P.y / TS, city = px > 0 && pz > 0 && px < MW && pz < MH;
     V.fl += ((city ? FLAT : 150) - V.fl) * q; PLANET.uPR.value = PLANET.R / (1 - V.k * (1 - 1 / V.fl)); V.long = on && !city ? 1 : 0;
-    V.far += ((city ? 800 : 4500) - V.far) * q; V.r3 = on && !city ? 8 : 4;
+    const drv385 = !!((window.CARDRIVE && CARDRIVE.on) || (window.VOIT362 && VOIT362.PS && VOIT362.PS.on)); V.far += (((drv385 && !city) ? 4500 : (window.HZ382 && HZ382.want()) ? 2000 : (city ? 800 : 4500)) - V.far) * q;   /* v385 : 2 km à pied, 4,5 km en voiture hors ville */   /* v382 */ V.r3 = on && !city ? 8 : 4;
     const show = on && !golf; if (show && !V.mesh) build();
     if (!V.mesh) return; V.mesh.visible = show; if (!show) return;
     const dm = Math.max(Math.abs(px - V.c[0]), Math.abs(pz - V.c[1]));
@@ -42982,12 +43003,12 @@ setInterval(() => { try { if (mp && mp.me) mp.me.set("ak", Math.floor(Date.now()
     else if (L.o !== pid) { L.o = pid; L.on = nm; }   // le village suit la porte
     kgDirty = true;
   }
-  const zoneHit = p => GT.find(c => { const q = landPoly(c); return ldCross(p, q); });
+  const zoneHit = (p, skip) => GT.find(c => { if (skip && skip(c)) return false; const q = landPoly(c); return ldCross(p, q); });   /* v381 : sauf mes portes */
   { const _hk = hostKgIntent; hostKgIntent = function (type, d, from) {
       if (type === "kg" && d && d.op === "VGcap") { if (H && H.kg) try { hostCap(d, from); } catch (e) { console.warn("VGATE hôte", e); } return; }
-      if (type === "kg" && d && d.op === "Lclaim" && Array.isArray(d.p) && H && H.kg) { let c = null; try { c = zoneHit(d.p); } catch (e) { } if (c) { ldGive(from, { g: ldPrice(d.p), msg: "🚫 Ce terrain touche celui de la " + c.nm + " : capture-la pour construire autour — remboursé" }); return; } }
+      if (type === "kg" && d && d.op === "Lclaim" && Array.isArray(d.p) && H && H.kg) { let c = null; try { const pf = pidOf(from); c = zoneHit(d.p, g => { const e = vget(H.kg)[gateK(g)]; return !!(e && e[0] === pf); }); } catch (e) { } if (c) { ldGive(from, { g: ldPrice(d.p), msg: "🚫 Ce terrain touche celui de la " + c.nm + " : capture-la pour construire autour — remboursé" }); return; } }
       return _hk.apply(this, arguments); }; }
-  { const _cb = ldClaimBuy; ldClaimBuy = function () { let c = null; try { if (LD.pts.length >= 3) c = zoneHit(LD.pts); } catch (e) { } if (c) return toast("🏯 Ce terrain touche celui de la " + c.nm + " : capture-la (gardes + Seigneur) et tu pourras construire autour"); return _cb.apply(this, arguments); }; }
+  { const _cb = ldClaimBuy; ldClaimBuy = function () { let c = null; try { if (LD.pts.length >= 3) c = zoneHit(LD.pts, g => { const e = VG.owner(g); return mineG(g) || !!(e && e[0] === save.pid); }); } catch (e) { } if (c) return toast("🏯 Ce terrain touche celui de la " + c.nm + " : capture-la (gardes + Seigneur) et tu pourras construire autour"); return _cb.apply(this, arguments); }; }
   // le passage de la porte reste libre (sinon personne ne pourrait la reprendre)
   { const _be = ldBuildErr; ldBuildErr = function (L, t, x, z, r) { const m = /^vg(\d+)$/.exec(L && L.id || ""), c = m && gateOf(+m[1]);
       if (c && LD_MOD[t] && LD_MOD[t].kind !== "path") { const q = ldRect(t, x, z, r), a = toW(c.x, c.z, c.r, -4, -13), b = toW(c.x, c.z, c.r, 4, 16);
@@ -43543,6 +43564,460 @@ for (const k in ANM) if (k.startsWith("Dance_") && !AN_DEF[k]) AN_DEF[k] = { r: 
     }, 250);
   };
   go();
+})();
+</script>
+<script>
+// ===================== v381 : CARTE DU MONDE — repères à toi + portes / châteaux capturés en vert =====================
+// Clic droit sur le globe (ou bouton 📍 puis clic) = poser un repère avec un nom. Clic sur un repère = le supprimer.
+// Les repères restent dans la sauvegarde (save.mapMarks = [{ x, y, n }], en tuiles = mètres).
+// Les grandes portes : vertes = à toi, rouges = à un autre joueur, grises = libres (visibles de plus près). Tes châteaux capturés aussi en vert.
+(function () {
+  const G = window.GLOBE; if (!G || !G.api) return; const A = G.api;
+  const css = document.createElement("style");
+  css.textContent = `.gl.mk381{pointer-events:auto;cursor:pointer;color:#fff;background:rgba(120,30,140,.82);border:1px solid #f0a8ff;padding:2px 7px;border-radius:10px;font-size:12px}
+.gl.mk381:hover{background:rgba(190,40,60,.9)}
+.gl.vg381{font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(30,30,30,.7);border:1px solid #999;color:#ddd}
+.gl.vg381.mine{background:rgba(20,120,40,.88);border-color:#7dff8a;color:#eaffea;font-size:12px;font-weight:800}
+.gl.vg381.foe{background:rgba(130,25,25,.82);border-color:#ff8a7a;color:#ffe0dc}
+#gBtns button.on381{background:rgba(150,50,170,.95);border-color:#f0a8ff}
+#gMk381Tip{position:absolute;left:50%;top:60px;transform:translateX(-50%);background:rgba(120,30,140,.9);color:#fff;font:700 13px system-ui;padding:6px 14px;border-radius:10px;display:none;pointer-events:none}`;
+  document.head.appendChild(css);
+  const box = A.box, cv = A.cv, btns = box.querySelector("#gBtns");
+  const tip = document.createElement("div"); tip.id = "gMk381Tip"; tip.textContent = "📍 Clique sur la carte pour poser un repère (Échap ou 📍 pour annuler)"; box.appendChild(tip);
+  let mode = false; const b = document.createElement("button"); b.id = "gMk381"; b.textContent = "📍"; b.setAttribute("aria-label", "Poser un repère (ou clic droit sur la carte)"); b.title = "Poser un repère (ou clic droit sur la carte)";
+  const setMode = v => { mode = v; b.classList.toggle("on381", v); tip.style.display = v ? "block" : "none"; cv.style.cursor = v ? "crosshair" : ""; };
+  b.onclick = () => setMode(!mode); btns.appendChild(b);
+  { const L = box.querySelector("#gLeg"); if (L) L.insertAdjacentHTML("beforeend", "<br><i style='background:#c060e0'></i>Tes repères (clic droit pour en poser, clic dessus pour enlever) &nbsp; <i style='background:#2a2'></i>Tes portes / châteaux &nbsp; <i style='background:#a22'></i>Portes d'autres joueurs"); }
+
+  const marks = () => { if (typeof save === "undefined" || !save) return []; if (!Array.isArray(save.mapMarks)) save.mapMarks = []; return save.mapMarks; };
+  const store = () => { try { if (typeof markSave === "function") markSave(); else if (typeof persist === "function") persist(); } catch (e) { } };
+  const fmtD = m => m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+
+  // point de l'écran → tuile (x, y) sur la planète
+  const RC = new THREE.Raycaster(), NDC = new THREE.Vector2(), QI = new THREE.Quaternion();
+  function hit(e) { const r = cv.getBoundingClientRect(); NDC.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    const cam = A.cam; if (!cam) return null; cam.updateMatrixWorld(); RC.setFromCamera(NDC, cam);
+    const o = RC.ray.origin, d = RC.ray.direction, R = A.RW, bb = o.dot(d), cc = o.dot(o) - R * R, disc = bb * bb - cc; if (disc < 0) return null;
+    const p = o.clone().addScaledVector(d, -bb - Math.sqrt(disc)); QI.copy(A.q).conjugate(); p.applyQuaternion(QI).normalize(); return A.dirTile(p.x, p.y, p.z); }
+  function add(e) { const t = hit(e); if (!t || !isFinite(t[0]) || !isFinite(t[1])) return;
+    const M = marks(); if (M.length >= 100) { try { toast("📍 100 repères maximum : enlèves-en un d'abord"); } catch (er) { } return; }
+    let n = null; try { n = prompt("Nom du repère :", "Repère " + (M.length + 1)); } catch (er) { n = "Repère " + (M.length + 1); }
+    if (n === null) return; n = String(n).trim().slice(0, 30) || "Repère " + (M.length + 1);
+    M.push({ x: Math.round(t[0] * 10) / 10, y: Math.round(t[1] * 10) / 10, n }); store(); setMode(false); }
+  let down = null;
+  cv.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, Date.now(), e.button]; }, true);
+  cv.addEventListener("pointerup", e => { const d = down; down = null; if (!mode || !d || d[3] !== 0) return; if (Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6 || Date.now() - d[2] > 500) return; add(e); });
+  cv.addEventListener("contextmenu", e => { e.preventDefault(); add(e); });
+  addEventListener("keydown", e => { if (mode && G.on && (e.key || "") === "Escape") { setMode(false); e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+
+  // étiquettes
+  const MK = new Map();   // repère → élément
+  function mkEl(m) { let el = MK.get(m); if (el) return el; el = document.createElement("div"); el.className = "gl mk381"; A.labels.appendChild(el);
+    el.onclick = ev => { ev.stopPropagation(); if (confirm("Enlever le repère « " + m.n + " » ?")) { const M = marks(), i = M.indexOf(m); if (i >= 0) M.splice(i, 1); store(); } };
+    MK.set(m, el); return el; }
+  const VGE = new Map(); let vgDirs = null;
+  function vgList() { const out = [], H3 = window.H330; if (!H3 || !H3.CSTS) return out; const S = (save.h330 && save.h330.cst) || {};
+    for (const c of H3.CSTS) { if (!c || !isFinite(c.x) || !isFinite(c.z)) continue; const mine = !!S[c.i];
+      if (!c.gate && !mine) continue;   // petits châteaux : seulement les tiens
+      let foe = null; if (c.gate && !mine && window.VGATE && VGATE.owner) { const e = VGATE.owner(c); if (e && e[0] !== save.pid) foe = e[1]; }
+      out.push({ c, mine, foe }); } return out; }
+  G.onLoop = function () {
+    if (typeof save === "undefined" || !save) return; const seen = new Set();
+    for (const m of marks()) { const el = mkEl(m); seen.add(el); const d = Math.hypot(m.x - P.x / TS, m.y - P.y / TS); el.textContent = "📍 " + m.n + " · " + fmtD(d); A.place(el, A.tileDir(m.x, m.y), A.RW + 0.5 / A.RM); }
+    for (const [m, el] of MK) if (!seen.has(el)) { el.remove(); MK.delete(m); }
+    for (const o of vgList()) { const c = o.c; let el = VGE.get(c.i); if (!el) { el = document.createElement("div"); A.labels.appendChild(el); el.dir381 = A.tileDir(c.x, c.z); VGE.set(c.i, el); }
+      const cls = "gl vg381" + (o.mine ? " mine" : o.foe ? " foe" : ""), tx = (c.gate ? "🏯 " : "🏰 ") + (c.nm || (c.gate ? "Grande porte" : "Château")) + (o.mine ? " ✔ à toi" : o.foe ? " · " + o.foe : "");
+      if (el.className !== cls) el.className = cls; if (el.textContent !== tx) el.textContent = tx;
+      el.seen381 = G.fr381 = (G.fr381 || 0) + 1; A.place(el, el.dir381, A.RW + 0.3 / A.RM, o.mine ? A.ALT(9000) : o.foe ? A.ALT(4000) : A.ALT(1600)); el.last381 = Date.now(); }
+    const now = Date.now(); for (const [i, el] of VGE) if (now - el.last381 > 2000) { el.remove(); VGE.delete(i); }
+  };
+  G.marks381 = marks;
+})();
+</script>
+<script>
+// ===================== v382 : VOIR JUSQU'À L'HORIZON, PARTOUT (à pied aussi) =====================
+// - La « vue de voiture » (v363) est active tout le temps : brume à ~3 km (2,5 km sur la carte de départ), sol lointain, planète adoucie.
+// - Arbres lointains : arbres simplifiés (une seule géométrie par espèce, instanciée) de la fin des morceaux détaillés jusqu'à 3 km.
+// - Bâtiments, châteaux, cités, villages, casinos… apparaissent 4 fois plus loin (window.HZK, lu par les tests de distance).
+// Réglage : Options graphiques → Distance de vue la plus courte = ancien comportement (HZ382.on = false).
+(function () {
+  if (typeof THREE === "undefined" || !window.VUE363) return;
+  const HZ = window.HZ382 = { err: 0, n: 0, ms: 0 };
+  Object.defineProperty(HZ, "on", { get() { try { return !(typeof GFX !== "undefined" && (GFX.vd | 0) === 0); } catch (e) { return true; } } });
+  HZ.want = () => HZ.on && !window.DGON && !(window.LOBBY && LOBBY.on) && !(typeof DGI !== "undefined" && DGI.on);
+  window.HZK = 1;
+
+  // ---------- géométries simples (couleurs par sommet) ----------
+  function part(g, col, x, y, z) { g = g.index ? g.toNonIndexed() : g; g.translate(x || 0, y || 0, z || 0); const n = g.attributes.position.count, c = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { c[i * 3] = col[0]; c[i * 3 + 1] = col[1]; c[i * 3 + 2] = col[2]; } g.setAttribute("color", new THREE.BufferAttribute(c, 3)); g.deleteAttribute("uv"); return g; }
+  function merge(list) { let n = 0; for (const g of list) n += g.attributes.position.count; const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+    for (const g of list) { g.computeVertexNormals(); P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
+    const G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.BufferAttribute(P, 3)); G.setAttribute("normal", new THREE.BufferAttribute(N, 3)); G.setAttribute("color", new THREE.BufferAttribute(C, 3)); return G; }
+  const TRK = [0.42, 0.3, 0.2];
+  const GEO = {
+    round: () => merge([part(new THREE.CylinderGeometry(0.22, 0.32, 2.4, 6, 1, true), TRK, 0, 1.2, 0), part(new THREE.IcosahedronGeometry(2.3, 0), [0.3, 0.55, 0.24], 0, 4.0, 0)]),
+    bush: () => merge([part(new THREE.CylinderGeometry(0.15, 0.22, 1.2, 5, 1, true), TRK, 0, 0.6, 0), part(new THREE.IcosahedronGeometry(1.5, 0), [0.45, 0.62, 0.26], 0, 2.0, 0)]),
+    pine: () => merge([part(new THREE.CylinderGeometry(0.2, 0.28, 1.6, 6, 1, true), TRK, 0, 0.8, 0), part(new THREE.ConeGeometry(2.0, 4.2, 7, 1, true), [0.2, 0.36, 0.26], 0, 3.4, 0), part(new THREE.ConeGeometry(1.4, 3.2, 7, 1, true), [0.82, 0.88, 0.9], 0, 5.3, 0)]),
+    cactus: () => merge([part(new THREE.CylinderGeometry(0.3, 0.34, 3.2, 6, 1), [0.3, 0.5, 0.26], 0, 1.6, 0), part(new THREE.CylinderGeometry(0.2, 0.22, 1.2, 5, 1), [0.3, 0.5, 0.26], 0.6, 2.0, 0)]),
+    rock: () => merge([part(new THREE.DodecahedronGeometry(1.1, 0), [0.55, 0.52, 0.48], 0, 0.5, 0)]),
+  };
+  const KIND = { T: "round", E: "bush", t: "pine", c: "cactus", k: "rock" };
+  const MAXI = 40000;
+  // deux jeux : arbres sur la carte de départ (cachés là où ses morceaux détaillés existent) et hors carte (cachés là où le sol proche existe)
+  const uIn = { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) }, uOut = { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) };
+  const SETS = [];
+  function mkSet(u) { const S = { u, m: {} }; for (const k in GEO) {
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+      mat.onBeforeCompile = function hz382(sh) { sh.uniforms.uHZ = u; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform vec4 uHZ;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]); if (ip.x > uHZ.x && ip.y > uHZ.y && ip.x < uHZ.z && ip.y < uHZ.w) transformed = vec3(0.0); }\n#endif"); };
+      const im = new THREE.InstancedMesh(GEO[k](), mat, MAXI); im.count = 0; im.frustumCulled = false; im.visible = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); SC.add(im); S.m[k] = im; }
+    SETS.push(S); return S; }
+  let SIN = null, SOUT = null;
+  const RINGS = [[0, 300, 4], [300, 900, 8], [900, 2000, 16], [2000, 3000, 32]];
+  const h1 = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  let job = null, last = [1e9, 1e9];
+  const D = new THREE.Object3D();
+  function start(cx, cz) { const pts = []; for (const [r0, r1, s] of RINGS) pts.push({ r0, r1, s, gx: Math.floor((cx - r1) / s), gz: Math.floor((cz - r1) / s), gx1: Math.ceil((cx + r1) / s), gz1: Math.ceil((cz + r1) / s) });
+    job = { cx, cz, R: pts, ri: 0, gz: pts[0].gz, out: { in: {}, out: {} } }; for (const k in GEO) { job.out.in[k] = []; job.out.out[k] = []; } }
+  function step(budget) {
+    const t0 = performance.now(); let n = 0;
+    while (job.ri < job.R.length) { const R = job.R[job.ri];
+      for (; job.gz <= R.gz1; job.gz++) { const gz = job.gz;
+        for (let gx = R.gx; gx <= R.gx1; gx++) {
+          const x = gx * R.s + Math.floor(h1(gx, gz, R.s) * R.s), z = gz * R.s + Math.floor(h1(gz, gx, R.s + 7) * R.s), d = Math.hypot(x + 0.5 - job.cx, z + 0.5 - job.cz);
+          if (d < R.r0 || d >= R.r1) continue; n++;
+          let ch; try { ch = tileAt(x, z); } catch (e) { continue; } const k = KIND[ch]; if (!k) continue;
+          const inside = x >= 0 && z >= 0 && x < MW && z < MH, L = (inside ? job.out.in : job.out.out)[k]; if (L.length >= MAXI * 4) continue;
+          const r = h1(x, z, 3), sz = (0.8 + 0.55 * r) * (R.s > 4 ? 1 + (R.s - 4) / 28 : 1);
+          L.push(x + 0.5, z + 0.5, sz, r * 6.283);
+        }
+        if (n > budget && performance.now() - t0 > 2) { job.gz++; return false; } }
+      job.ri++; if (job.ri < job.R.length) job.gz = job.R[job.ri].gz; }
+    return true;
+  }
+  function commit() {
+    if (!SIN) { SIN = mkSet(uIn); SOUT = mkSet(uOut); }
+    let tot = 0;
+    for (const [S, src] of [[SIN, job.out.in], [SOUT, job.out.out]]) for (const k in GEO) { const im = S.m[k], L = src[k], c = Math.min(MAXI, L.length / 4);
+      for (let i = 0; i < c; i++) { const j = i * 4; D.position.set(L[j], 0, L[j + 1]); D.rotation.set(0, L[j + 3], 0); D.scale.setScalar(L[j + 2]); D.updateMatrix(); im.setMatrixAt(i, D.matrix); }
+      im.count = c; im.instanceMatrix.needsUpdate = true; tot += c; }
+    HZ.n = tot; last = [job.cx, job.cz]; job = null;
+  }
+  function tick() {
+    const on = HZ.want(); window.HZK = on ? 4 : 1;
+    const on2 = on && !(window.FOR385 && FOR385.on);   /* v385 : la couche forets385 remplace les boules vertes */
+    for (const S of SETS) for (const k in S.m) S.m[k].visible = on2;
+    if (!on2) return;
+    const px = P.x / TS, pz = P.y / TS;
+    // zones où le décor détaillé existe déjà : morceaux de la carte (ensureChunks) et cellules hors carte (ensureOutside)
+    const pcx = Math.floor(P.x / CHPX), pcy = Math.floor(P.y / CHPX), R3 = (typeof perfGolf === "function" && perfGolf()) ? 4 : Math.max(4, Math.ceil(4 * (window.gfxVD ? gfxVD() : 1))), R3o = VUE363.r3 || 4;
+    uIn.value.set((pcx - R3) * CHK, (pcy - R3) * CHK, (pcx + R3 + 1) * CHK, (pcy + R3 + 1) * CHK);
+    uOut.value.set((pcx - R3o) * CHK, (pcy - R3o) * CHK, (pcx + R3o + 1) * CHK, (pcy + R3o + 1) * CHK);
+    if (!job && Math.hypot(px - last[0], pz - last[1]) > 80) start(Math.round(px), Math.round(pz));
+    if (job) { const t0 = performance.now(); if (step(2500)) commit(); HZ.ms = performance.now() - t0; }
+  }
+  const _u = update; update = function (dt, now) { const r = _u.apply(this, arguments); try { tick(); } catch (e) { if (HZ.err++ < 3) console.warn("HZ382", e); } return r; };
+})();
+</script>
+<script>
+// ===================== v385 : FORÊTS VISIBLES JUSQU'À L'HORIZON, SANS ARBRES QUI POUSSENT DEVANT TOI =====================
+// Avant : les vrais arbres n'étaient dessinés que dans les morceaux de carte autour du joueur (~64 m, construits 1 par image),
+// au-delà des boules vertes très clairsemées (v382) → en avançant, les arbres « apparaissaient dans la face ».
+// Maintenant TOUS les arbres (forêt, plaines, sapins, désert, arbres des royaumes) viennent d'une seule couche, placés tuile par tuile
+// avec la même règle que la carte, toujours aux mêmes endroits :
+//   < 16 m : modèle détaillé · 16-70 m : modèle simplifié (~f) · 70 m-2 km : « imposteur » (photo du vrai arbre sur 4 plans).
+// Jusqu'à 900 m les imposteurs sont exactement les arbres de la carte ; plus loin, échantillonnés (forêts denses quand même).
+// Les arbres des morceaux de carte sont cachés (les tuiles d'arbre restent bloquantes comme avant).
+// Code : window.FOR385 (on, n = nombre d'arbres, ms). Coupé si Options graphiques → distance de vue la plus courte (comme HZ382).
+(function () {
+  if (typeof THREE === "undefined" || typeof NPG === "undefined" || typeof tileAt !== "function") return;
+  const F = window.FOR385 = { on: false, err: 0, n: [0, 0, 0], ms: 0, ready: false };
+  const D_N = 16, D_F = 70, R_NEAR = 22, R_MID = 86, STEP_N = 6, R_EX = 900, R_FAR = 2000, STEP_NEAR = 15, STEP_FAR = 150;
+  const BUDGET = 2;   // ms par image pour calculer les morceaux
+  const h1 = (x, y, s) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const want = () => !!(window.TREEON && window.NATON && window.HZ382 && HZ382.want() && !window.DGON && !(typeof perfGolf === "function" && perfGolf()) && !(typeof GVW !== "undefined" && GVW.on));
+  F.want = want;
+
+  // ---------- espèces ----------
+  let SP = null, SPI = null, CHS = null;   // SP : [{name, n, f, imp}], SPI[nom] = index, CHS[ch] = {list d'index, sc, tint}
+  function species() {
+    SP = []; SPI = {}; CHS = {};
+    for (const ch of ["T", "E", "t", "c"]) { const set = (NSET[ch] || []).filter(n => NPG[n] && NPG[n + "~f"]); if (!set.length) continue;
+      for (const n of set) if (SPI[n] === undefined) { SPI[n] = SP.length; SP.push({ name: n }); }
+      CHS[ch] = { l: set.map(n => SPI[n]), sc: NSC[ch] || [0.8, 1.1], tint: NTINT[ch] === undefined ? 0xffffff : NTINT[ch] }; }
+    for (const n of ["Tree1", "Tree2"]) if (NPG[n] && NPG[n + "~f"] && SPI[n] === undefined) { SPI[n] = SP.length; SP.push({ name: n }); }
+  }
+
+  // ---------- imposteur : photo du modèle simplifié, posée sur 4 plans (2 croisés, chaque face dans les 2 sens) ----------
+  function bake(s) {
+    const prims = NPG[s.name + "~f"], B = new THREE.Box3(); for (const p of prims) { p.geo.computeBoundingBox(); B.union(p.geo.boundingBox); }
+    const w = Math.max(B.max.x - B.min.x, B.max.z - B.min.z) * 1.02, h = (B.max.y - B.min.y) * 1.02, cx = (B.max.x + B.min.x) / 2, y0 = B.min.y, cz = (B.max.z + B.min.z) / 2;
+    const TW = 256, TH = h > w * 1.4 ? 512 : 256;
+    const rt = new THREE.WebGLRenderTarget(TW, TH, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, depthBuffer: true });
+    const S = new THREE.Scene(); S.add(new THREE.AmbientLight(0xffffff, 1.0));
+    for (const p of prims) { const m = new THREE.Mesh(p.geo, p.mat); m.position.set(-cx, 0, -cz); S.add(m); }
+    const cam = new THREE.OrthographicCamera(-w / 2, w / 2, y0 + h, y0, 0.1, 200); cam.position.set(0, 0, 60); cam.lookAt(0, 0, 0);
+    s.shoot = { S, cam }; s.tries = 0; s.baked = false;
+    // 4 quads : plan XY vers +z et -z, plan ZY vers +x et -x ; normale à moitié vers le haut (éclairage proche du feuillage)
+    const P = [], N = [], U = [], X = [], hw = w / 2;
+    const quad = (a, b, n, flip) => { const s0 = P.length / 3; P.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y0 + h, b[1], a[0], y0 + h, a[1]);
+      const nn = new THREE.Vector3(n[0], 0.9, n[1]).normalize(); for (let i = 0; i < 4; i++) N.push(nn.x, nn.y, nn.z);
+      if (flip) U.push(1, 0, 0, 0, 0, 1, 1, 1); else U.push(0, 0, 1, 0, 1, 1, 0, 1); X.push(s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3); };
+    quad([-hw, 0], [hw, 0], [0, 1], false); quad([hw, 0], [-hw, 0], [0, -1], true);
+    quad([0, hw], [0, -hw], [1, 0], false); quad([0, -hw], [0, hw], [-1, 0], true);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); g.setIndex(X);
+    s.impGeo = g; s.impMat = new THREE.MeshLambertMaterial({ map: rt.texture, alphaTest: 0.45, color: 0xffffff }); s.rt = rt;
+    shoot(s);
+  }
+  // photo de l'arbre : seulement quand toutes ses textures sont chargées ; on vérifie qu'elle n'est pas vide, sinon on réessaie plus tard
+  const texOK = m => ["map", "normalMap", "alphaMap"].every(k => !m[k] || (m[k].image && (m[k].image.complete === undefined || m[k].image.complete) && (m[k].image.width || m[k].image.naturalWidth)));
+  function shoot(s) {
+    if (s.baked || !NPG[s.name + "~f"].every(p => texOK(p.mat))) return;
+    const { S, cam } = s.shoot, rt = s.rt;
+    const uPR = PLANET.uPR.value, uHA = PLANET.uHA.value, cc = REN.getClearColor(new THREE.Color()), ca = REN.getClearAlpha(), rt0 = REN.getRenderTarget(), ac = REN.autoClear;
+    try { PLANET.uPR.value = 1e12; PLANET.uHA.value = 0; REN.setRenderTarget(rt); REN.setClearColor(0x3d4a2c, 0); REN.autoClear = true; REN.clear(true, true, true); REN.render(S, cam); }
+    finally { REN.setRenderTarget(rt0); REN.setClearColor(cc, ca); REN.autoClear = ac; PLANET.uPR.value = uPR; PLANET.uHA.value = uHA; }
+    const W = 16, buf = new Uint8Array(W * W * 4); let n = 0;
+    try { REN.readRenderTargetPixels(rt, (rt.width - W) >> 1, rt.height >> 2, W, W, buf); for (let i = 3; i < buf.length; i += 4) if (buf[i] > 100) n++; } catch (e) { n = 1; }
+    s.tries++; if (n > 0 || s.tries > 20) { s.baked = true; rt.texture.needsUpdate = false; }
+  }
+  let shootT = 0;
+  function shootAll() { const now = performance.now(); if (now - shootT < 500) return; shootT = now; for (const s of SP) if (!s.baked) shoot(s); }
+
+  // ---------- couches : InstancedMesh par espèce et par partie, avec distance min/max lue dans le shader ----------
+  const LAY = {};   // n, f, i : { u: uniform vec4 (px, pz, dmin², dmax²), meshes: [[im...] par espèce] }
+  function lodShader(sh) { const u = this.userData.u385; sh.uniforms.uF5 = u;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform vec4 uF5;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\n#ifdef USE_INSTANCING\n{ vec2 ip = vec2(instanceMatrix[3][0], instanceMatrix[3][2]) - uF5.xy; float d2 = dot(ip, ip); if (d2 < uF5.z || d2 >= uF5.w) transformed = vec3(0.0); }\n#endif"); }
+  function layMat(m0, u) { const m = m0.clone(); m.userData = Object.assign({}, m0.userData, { u385: u }); m.onBeforeCompile = lodShader; return m; }
+  const GRP = new THREE.Group(); GRP.visible = false; SC.add(GRP);
+  function mkLayer(k, d0, d1, prims) {
+    const L = LAY[k] = { u: { value: new THREE.Vector4(0, 0, d0 * d0, d1 * d1) }, d0, d1, cap: SP.map(() => 0), meshes: SP.map(() => []), prims };
+    return L;
+  }
+  function ensureCap(L, si, n) {
+    if (L.cap[si] >= n) return;
+    const cap = Math.max(256, Math.ceil(n * 1.4 / 256) * 256);
+    for (const im of L.meshes[si]) { GRP.remove(im); im.dispose(); }
+    L.meshes[si] = L.prims(SP[si]).map(p => { const im = new THREE.InstancedMesh(p.geo, layMat(p.mat, L.u), cap); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0;   /* setColorAt avec count = 0 créait un tampon vide : rien ne s'affichait */ GRP.add(im); return im; });
+    L.cap[si] = cap;
+  }
+  // écrit une liste [x, z, sx, sy, rot, tint] par espèce dans les meshes de la couche
+  const COL = new THREE.Color();
+  function fill(L, per) {
+    let tot = 0;
+    for (let si = 0; si < SP.length; si++) { const A = per[si], n = A ? A.length / 6 : 0; if (n) ensureCap(L, si, n);
+      for (const im of L.meshes[si]) { const M = im.instanceMatrix.array, C = im.instanceColor.array;
+        for (let i = 0; i < n; i++) { const j = i * 6, c = Math.cos(A[j + 4]), s = Math.sin(A[j + 4]), sx = A[j + 2], sy = A[j + 3], o = i * 16;
+          M[o] = c * sx; M[o + 1] = 0; M[o + 2] = -s * sx; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = sy; M[o + 6] = 0; M[o + 7] = 0;
+          M[o + 8] = s * sx; M[o + 9] = 0; M[o + 10] = c * sx; M[o + 11] = 0; M[o + 12] = A[j]; M[o + 13] = 0; M[o + 14] = A[j + 1]; M[o + 15] = 1;
+          COL.setHex(A[j + 5]); C[i * 3] = COL.r; C[i * 3 + 1] = COL.g; C[i * 3 + 2] = COL.b; }
+        im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+      tot += n; }
+    return tot;
+  }
+
+  // ---------- arbres exacts par morceau de 16×16 tuiles (même règle que la carte : forêt dense = 12 % des tuiles, hors carte = toutes) ----------
+  const CK = 16, CC = new Map(); let stamp = "";
+  const TRB = new Map();   // arbres des royaumes par morceau
+  function treStamp() { let s = ""; try { if (window.HARV && HARV.depl) s += HARV.depl.size; if (window.JOBW && JOBW.qset) s += "," + JOBW.qset.size; if (typeof LD !== "undefined" && LD.tiles) s += "," + LD.tiles.size; } catch (e) { } return s; }
+  function bucketTRE() { TRB.clear(); try { const TG = window.H330 && H330.TG; if (!TG) return; for (const L of TG.hash.values()) for (const t of L) { const k = Math.floor(t[0] / CK) + "," + Math.floor(t[1] / CK); let B = TRB.get(k); if (!B) TRB.set(k, B = []); B.push(t); } } catch (e) { } }
+  const isTree = ch => ch === "T" || ch === "E" || ch === "t" || ch === "c";
+  function chunkTrees(cx, cy) {
+    const x0 = cx * CK, y0 = cy * CK, out = [];
+    let dense = false;
+    const inside = x0 >= 0 && y0 >= 0 && x0 + CK <= MW && y0 + CK <= MH;
+    const chs = new Array(CK * CK); let nt = 0;
+    for (let j = 0; j < CK; j++) for (let i = 0; i < CK; i++) { const ch = tileAt(x0 + i, y0 + j); chs[j * CK + i] = ch; if (isTree(ch)) nt++; }
+    if (inside) dense = nt > 40;
+    for (let j = 0; j < CK; j++) for (let i = 0; i < CK; i++) { const ch = chs[j * CK + i], S = CHS[ch]; if (!S) continue;
+      const tx = x0 + i, ty = y0 + j, wx = typeof wrapX === "function" ? wrapX(tx) : tx, wy = typeof wrapY === "function" ? wrapY(ty) : ty;
+      if (dense && h1(wx, wy, 11) >= TREE_DENSE) continue;
+      const r1 = h1(wx, wy, 12), r2 = h1(wx, wy, 13), sc = S.sc[0] + r2 * (S.sc[1] - S.sc[0]);
+      out.push(tx + 0.5 + (h1(wx, wy, 14) - 0.5) * 0.3, ty + 0.5 + (h1(wx, wy, 15) - 0.5) * 0.3, sc, sc, h1(wx, wy, 16) * 6.283, S.tint, S.l[Math.floor(r1 * S.l.length) % S.l.length]); }
+    const tre = TRB.get((typeof wrapX === "function" ? Math.floor(wrapX(x0) / CK) : cx) + "," + cy);
+    if (tre) { const dx = x0 - (typeof wrapX === "function" ? wrapX(x0) : x0); for (const t of tre) { const si = SPI[["Tree1", "Tree2"][t[3]]]; if (si === undefined) continue; out.push(t[0] + dx, t[1], t[2], t[2], (t[0] * 13.7 + t[1] * 7.1) % 6.283, 0xffffff, si); } }
+    return out;
+  }
+
+  // ---------- arbres lointains échantillonnés (au-delà de R_EX), calculés par petits paquets ----------
+  const RINGS = [[R_EX, 1450, 4], [1450, R_FAR, 8]];
+  function farStart(cx, cz) { return { cx, cz, ri: 0, gz: null, per: [] }; }
+  function farStep(J, t0, lim) {   // renvoie true quand fini
+    while (J.ri < RINGS.length) { const [r0, r1, s] = RINGS[J.ri], cx = J.cx, cz = J.cz;
+      const gx0 = Math.floor((cx - r1) / s), gx1 = Math.ceil((cx + r1) / s), gz1 = Math.ceil((cz + r1) / s); if (J.gz === null) J.gz = Math.floor((cz - r1) / s);
+      for (; J.gz <= gz1; J.gz++) { const gz = J.gz;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const x = gx * s + Math.floor(h1(gx, gz, s) * s), z = gz * s + Math.floor(h1(gz, gx, s + 7) * s), d = Math.hypot(x + 0.5 - cx, z + 0.5 - cz);
+          if (d < r0 || d >= r1) continue;
+          const ch = tileAt(x, z), S = CHS[ch]; if (!S) continue;
+          const inside = x >= 0 && z >= 0 && x < MW && z < MH;
+          let dn = 0; if (inside) for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) if (isTree(tileAt(x + a, z + b))) dn++;
+          const cnt = s * s * (inside && dn >= 3 ? TREE_DENSE : 0.35);
+          if (cnt < 1 && h1(x, z, 21) >= cnt) continue;
+          const k = Math.min(2.4, Math.sqrt(Math.max(1, cnt))), r2 = h1(x, z, 22), sc = S.sc[0] + r2 * (S.sc[1] - S.sc[0]);
+          const si = S.l[Math.floor(h1(x, z, 23) * S.l.length) % S.l.length];
+          (J.per[si] = J.per[si] || []).push(x + 0.5, z + 0.5, sc * k, sc * (1 + (k - 1) * 0.3), h1(x, z, 24) * 6.283, S.tint);
+        }
+        if (performance.now() - t0 > lim) { J.gz++; return false; } }
+      J.ri++; J.gz = null; }
+    return true;
+  }
+
+  // ---------- planification ----------
+  let need = [], lastP = [1e9, 1e9], lastNn = [1e9, 1e9], lastN = [1e9, 1e9], lastF = [1e9, 1e9], farJob = null, farPer = [], farAt = [1e9, 1e9], dirtyN = false, dirtyF = false, lastFillN = 0, lastFillF = 0;
+  function want3(cx, cz, R) { const c0x = Math.floor((cx - R) / CK), c1x = Math.floor((cx + R) / CK), c0z = Math.floor((cz - R) / CK), c1z = Math.floor((cz + R) / CK), L = [];
+    for (let z = c0z; z <= c1z; z++) for (let x = c0x; x <= c1x; x++) { const dx = Math.max(0, Math.abs((x + 0.5) * CK - cx) - CK / 2), dz = Math.max(0, Math.abs((z + 0.5) * CK - cz) - CK / 2); if (dx * dx + dz * dz <= R * R) L.push([x, z, dx * dx + dz * dz]); }
+    return L; }
+  function plan(cx, cz) { need = want3(cx, cz, R_EX + STEP_FAR).filter(c => !CC.has(c[0] + "," + c[1])); need.sort((a, b) => a[2] - b[2]); }
+  function collect(cx, cz, R, cut) {   // cut : seulement les arbres à moins de R (sinon tout le morceau)
+    const per = [], R2 = R * R; for (const c of want3(cx, cz, R)) { const L = CC.get(c[0] + "," + c[1]); if (!L) continue;
+      for (let i = 0; i < L.length; i += 7) { if (cut) { const dx = L[i] - cx, dz = L[i + 1] - cz; if (dx * dx + dz * dz > R2) continue; } const si = L[i + 6]; (per[si] = per[si] || []).push(L[i], L[i + 1], L[i + 2], L[i + 3], L[i + 4], L[i + 5]); } }
+    return per;
+  }
+  function init() {
+    species(); if (!SP.length) return false;
+    for (const s of SP) bake(s);
+    mkLayer("n", 0, D_N, s => NPG[s.name]);
+    mkLayer("f", D_N, D_F, s => NPG[s.name + "~f"]);
+    mkLayer("i", D_F, 1e6, s => [{ geo: s.impGeo, mat: s.impMat }]);
+    bucketTRE(); F.ready = true; F._ = { CC, chunkTrees, CHS, SP, LAY, GRP }; return true;
+  }
+  // arbres des morceaux de carte (CH3 / PLC) cachés quand la couche est active (treeLod est appelé juste après chaque construction de morceau)
+  const _treeLod = treeLod;
+  treeLod = function () {
+    if (!F.on) return _treeLod.apply(this, arguments);
+    const hide = g => { if (!g.userData.hasLod || g.userData.h385) return; g.userData.h385 = true; for (const o of g.children) if (o.userData.lod) o.visible = false; };
+    for (const g of CH3.values()) hide(g); if (typeof PLC !== "undefined") for (const g of PLC.values()) hide(g);
+  };
+  function unhide() { for (const g of CH3.values()) g.userData.h385 = false; if (typeof PLC !== "undefined") for (const g of PLC.values()) g.userData.h385 = false; treeKey = ""; try { _treeLod(); } catch (e) { } }
+  let wasOn = false, T0 = 0;
+  function tick() {
+    const on = want();
+    if (on && !F.ready) { if (!T0) T0 = performance.now(); if (!window.REALON && performance.now() - T0 < 30000) return; if (!init()) return; }   /* attendre les sapins / arbres du désert (REALON) */
+    const was = F.on; F.on = on && F.ready; GRP.visible = F.on;
+    if (F.on !== was) { if (F.on) treeLod(); else unhide(); }
+    try { if (window.H330 && H330.TG && H330.TG.grp) H330.TG.grp.visible = !F.on; } catch (e) { }
+    if (!F.on) { wasOn = false; return; }
+    const px = P.x / TS, pz = P.y / TS, t0 = performance.now();
+    shootAll();
+    for (const k in LAY) { LAY[k].u.value.x = px; LAY[k].u.value.y = pz; }
+    const st = treStamp(); if (st !== stamp) { stamp = st; CC.clear(); lastN = [1e9, 1e9]; lastP = [1e9, 1e9]; lastF = [1e9, 1e9]; }
+    if (!wasOn) { wasOn = true; lastP = [1e9, 1e9]; lastN = [1e9, 1e9]; lastNn = [1e9, 1e9]; lastF = [1e9, 1e9]; }
+    const mvN = Math.hypot(px - lastN[0], pz - lastN[1]);
+    if (mvN > STEP_NEAR) { lastN = [px, pz]; dirtyN = true; if (Math.hypot(px - lastP[0], pz - lastP[1]) > 60) { lastP = [px, pz]; plan(px, pz); } }
+    if (!farJob && Math.hypot(px - lastF[0], pz - lastF[1]) > STEP_FAR) { lastF = [px, pz]; farJob = farStart(px, pz); }
+    // morceaux manquants, les plus proches d'abord
+    while (need.length && performance.now() - t0 < BUDGET) { const c = need.shift(), k = c[0] + "," + c[1]; if (CC.has(k)) continue; CC.set(k, chunkTrees(c[0], c[1]));
+      if (c[2] < R_MID * R_MID) dirtyN = true; dirtyF = true; }
+    const now = performance.now();
+    // modèles détaillés : données dans 22 m seulement (le GPU traite toutes les instances, même cachées), refaites tous les 6 m
+    if (dirtyN || Math.hypot(px - lastNn[0], pz - lastNn[1]) > STEP_N) { if (Math.hypot(px - lastNn[0], pz - lastNn[1]) > STEP_N || now - lastFillN > 200) { lastNn = [px, pz]; F.n[0] = fill(LAY.n, collect(px, pz, R_NEAR, true)); } }
+    if (dirtyN && (now - lastFillN > 200 || mvN > STEP_NEAR)) { dirtyN = false; lastFillN = now; const cx = lastN[0], cz = lastN[1];
+      F.n[1] = fill(LAY.f, collect(cx, cz, R_MID, true)); }
+    // échantillonnage lointain par paquets
+    if (farJob && farStep(farJob, performance.now(), 1.5)) { farPer = farJob.per; farAt = [farJob.cx, farJob.cz]; farJob = null; dirtyF = true; lastFillF = 0; }
+    // imposteurs = arbres exacts jusqu'à R_EX + lointains ; remplis au plus toutes les 1,5 s
+    if (dirtyF && now - lastFillF > 1500) { if (farAt[0] > 1e8) farAt = [lastF[0], lastF[1]]; dirtyF = false; lastFillF = now;
+      const per = collect(farAt[0], farAt[1], R_EX + STEP_FAR); for (let si = 0; si < farPer.length; si++) if (farPer[si]) { const A = per[si] = per[si] || []; for (const v of farPer[si]) A.push(v); }
+      F.n[2] = fill(LAY.i, per); }
+    if (CC.size > 16000) for (const k of CC.keys()) { const [x, z] = k.split(",").map(Number); if (Math.hypot((x + 0.5) * CK - px, (z + 0.5) * CK - pz) > R_EX + 700) CC.delete(k); }
+    F.ms = performance.now() - t0;
+  }
+  const _u = update; update = function (dt, now) { const r = _u.apply(this, arguments); try { tick(); } catch (e) { if (F.err++ < 3) console.warn("FOR385", e); } return r; };
+})();
+</script>
+<script>
+// ===================== v386 : FAMILIER DANS LA VOITURE =====================
+// Quand tu conduis une voiture de la concession, ton familier monte avec toi : côté passager si la place est libre,
+// sinon entre les deux sièges (un peu en arrière), réduit pour tenir dans l'habitacle, immobile. En descendant, il se pose à côté de toi.
+// En ville les bêtes restent interdites (règle du jeu) : il t'attend dehors et remonte quand tu sors de la ville.
+(function () {
+  /* la concession est créée après ce module : on attend qu'elle existe */
+  const tm = setInterval(() => { if (typeof ent === "function" && window.CONCESSION && CONCESSION.TD) { clearInterval(tm); init(); } }, 500);
+  function init() {
+  const TD = CONCESSION.TD, VS = new THREE.Vector3();
+  const PS = { sian: [0.37, 0.30, 0.18], countach: [0.37, 0.30, 0.18], gt: [0.37, 0.30, 0.18], sport: [0.37, 0.30, 0.18], alba: [0.35, 0.33, 0.30] };
+  const S = window.PET386 = { on: false, err: 0 };
+  const inCar = () => !!(TD.on && TD.car && !TD.ext && PS[TD.key] && typeof save !== "undefined" && save.pet && typeof PET !== "undefined" && PET && !PET.ko && !P.dead && !inTownY(P.y) && !inArenaLock() && !(typeof MOUNT !== "undefined" && MOUNT.on));
+  S.inCar = inCar;
+  // déplacement du familier : collé au joueur pendant la conduite (sinon il court derrière la voiture et se téléporte)
+  const _up = updatePet; updatePet = function (dt, now) {
+    if (inCar()) { PET.x = P.x; PET.y = P.y; PET.dir = P.dir || 0; S.on = true; return; }
+    if (S.on) { S.on = false; try { const d = P.dir || 0; PET.x = P.x - Math.cos(d) * 1.6 * TS + Math.sin(d) * 1.2 * TS; PET.y = P.y - Math.sin(d) * 1.6 * TS - Math.cos(d) * 1.2 * TS; toast("🐾 " + save.pet.n + " descend de la voiture"); } catch (e) { } }
+    return _up.apply(this, arguments); };
+  // affichage : chaque fois que le jeu dessine le familier pendant la conduite, il est réduit et posé sur un siège
+  function place(e) {
+    const car = TD.car, P0 = PS[TD.key], front = !TD.pas;   // place passager libre ? sinon au milieu, un peu derrière
+    car.updateMatrixWorld(true); VS.set(front ? P0[0] : 0, P0[1] - 0.12, front ? P0[2] : P0[2] + 0.32); car.localToWorld(VS);
+    const g = e.g; if (g.parent) g.parent.worldToLocal(VS); g.position.copy(VS); g.updateMatrixWorld(true); e.mv = 0; e.spd = 0; e.far = 1;
+  }
+  // la concession cache tout « décor » sur son terrain (hideDeco) : le familier n'en est pas un → marqué vivant, et ressorti s'il a été caché
+  function guard(e) { const g = e && e.g; if (!g) return; if (!g.userData.pet386) g.userData.pet386 = 1;
+    const H = CONCESSION.G && CONCESSION.G.hidden; if (H && H.length && g.__pg !== H.length) { let n = 0; for (let i = H.length - 1; i >= 0; i--) { let o = H[i]; while (o && o !== g) o = o.parent; if (o === g) { H[i].visible = true; H.splice(i, 1); n++; } } g.__pg = H.length; } }
+  let said = false;
+  const _ent = ent; ent = function (key, make, x, y, dir, r) {
+    if (typeof key === "string" && key.startsWith("pet") && !key.startsWith("pet:")) { const e = ENT.get(key); if (e) guard(e); }
+    try { if (typeof key === "string" && key.startsWith("pet") && !key.startsWith("pet:") && save.pet && key === "pet" + save.pet.t && inCar()) {
+        const e0 = ENT.get(key); if (e0) { e0.px = x; e0.py = y; e0.spd = 0; e0.sf = 0; e0.sl = 0; e0.mv = 0; }
+        arguments[5] = Math.min(r, 0.42 * TS); arguments[6] = false;
+        if (!said) { said = true; toast("🚗 " + save.pet.n + " monte dans la voiture"); }
+        const e = _ent.apply(this, arguments); if (e && e.g) place(e); return e; } } catch (er) { if (S.err++ < 3) console.warn("PET386", er); }
+    return _ent.apply(this, arguments); };
+  setInterval(() => { try { if (!inCar()) said = false; } catch (e) { } }, 500);
+}
+})();
+</script>
+<script>
+// ===================== v386 : ESTRADES PRATICABLES DANS LES ARÈNES DES DOMAINES =====================
+// Avant : seule l'Arène des Plaines avait des escaliers extérieurs ; les arènes qu'on achète pour son village (pierre : petite / moyenne / grande,
+// bois : 4 tailles) n'avaient aucun accès aux estrades. Maintenant :
+//  - arènes en bois : les 2 escaliers extérieurs des Plaines (de chaque côté de la porte) sont construits partout (ldArenaWoodGeo, patch du build) ;
+//  - arènes en pierre : 2 escaliers de pierre de chaque côté de la porte, le parapet est ouvert en haut (ldArenaGeo, patch du build) ;
+//  - ici : hauteur du sol (elevAt) sur les escaliers et les rangs, et tuiles des estrades rendues praticables (ldTiles).
+// La barrière autour du sable reste bloquante : on ne peut pas sauter des estrades dans le combat.
+(function () {
+  const PI = Math.PI, CA = new Map();
+  const S = window.AR386 = { err: 0 };
+  function par(b) {   // paramètres de l'arène (mis en cache par emplacement)
+    const k = b[0] + ":" + b[1] + ":" + b[2] + ":" + b[3] + ":" + b[4]; let A = CA.get(k); if (A) return A;
+    const M = LD_MOD[b[1]], rf = M.rf, ro = M.ro;
+    if (M.skin === "wood") { const G = ldArenaG(b), rTop = ro - 1.6, nT = Math.max(2, Math.floor((rTop - (rf + 1.5)) / 0.95));
+      A = { w: 1, G, cx: G.x, cz: G.y, rf, ro, rTop, nT, tw: (rTop - (rf + 1.5)) / nT, H: 2.4 + nT * 0.55, st: arpSt(ro) }; A.L = A.st.L; }
+    else { const c = ldArenaC(b), nT = Math.max(2, Math.floor((ro - rf - 1.6) / 1.1)), H = 1.7 + nT * 0.6;
+      A = { w: 0, cx: c.x, cz: c.y, rf, ro, nT, tw: (ro - 0.7 - rf - 0.5) / nT, H, L: ar386St(ro, H).L, t: ar386St(ro, H).t }; }
+    CA.set(k, A); return A;
+  }
+  function zone(A, x, z) {
+    if (A.w) {   // même calcul que arpZone (Arène des Plaines)
+      const px = x - A.G.x, pz = z - A.G.y, a = px * A.G.dz - pz * A.G.dx, c = px * A.G.dx + pz * A.G.dz, r = Math.hypot(a, c);
+      if (r > A.ro + A.st.L + 1 || r < A.rf + 0.45) return null;
+      for (const t of A.st.t) { const ux = Math.cos(t), uz = Math.sin(t), rad = a * ux + c * uz, lat = Math.abs(c * ux - a * uz);
+        if (lat < 1.25 && rad >= A.ro - 0.6 && rad <= A.ro + A.st.L) return { e: Math.max(0, A.H * (1 - Math.max(0, rad - A.ro) / A.st.L)), k: "st", r }; }
+      if (r > A.ro - 0.45 || (c > 0 && Math.abs(a) < 3.7)) return null;
+      return { e: r < A.rf + 1.5 ? 2.4 : r >= A.rTop ? A.H : Math.max(2.4, A.H - (Math.floor((A.rTop - r) / A.tw) + 1) * 0.55), k: "tr", r };
+    }
+    const px = x - A.cx, pz = z - A.cz, r = Math.hypot(px, pz);
+    if (r > A.ro + A.L + 1 || r < A.rf + 0.5) return null;
+    for (const t of A.t) { const ux = Math.cos(t), uz = Math.sin(t), rad = px * ux + pz * uz, lat = Math.abs(pz * ux - px * uz);
+      if (lat < 1.1 && rad >= A.ro - 0.7 && rad <= A.ro + A.L) return { e: Math.max(0, A.H * (1 - Math.max(0, rad - A.ro) / A.L)), k: "st", r }; }
+    if (r > A.ro - 0.7 || (pz < 0 && Math.abs(px) < 2.6)) return null;   // mur extérieur · passage de la porte
+    return { e: Math.max(A.H - (A.nT - 1) * 0.6, A.H - Math.floor((A.ro - 0.7 - r) / A.tw) * 0.6), k: "tr", r };
+  }
+  // arènes posées dans le monde (domaines des joueurs, royaumes…), rafraîchi toutes les 2 s
+  let LIST = [], at = 0;
+  function list() { const n = Date.now(); if (n - at > 2000) { at = n; LIST = [];
+      try { for (const o of LD.objs.values()) { const b = o && o.b, M = b && LD_MOD[b[1]]; if (M && M.kind === "arena" && b[0] !== "warw1") LIST.push(par(b)); } } catch (e) { if (S.err++ < 3) console.warn("AR386", e); } }
+    return LIST; }
+  S.list = list; S.zone = zone; S.par = par;
+  { const _ea = elevAt; elevAt = function (px, py) {
+      try { const x = px / TS, z = py / TS; for (const A of list()) { if (Math.abs(x - A.cx) > A.ro + A.L + 2 || Math.abs(z - A.cz) > A.ro + A.L + 2) continue; const q = zone(A, x, z); if (q) return q.e; } } catch (er) { if (S.err++ < 3) console.warn("AR386", er); }
+      return _ea(px, py); }; }
+  { const _lt = ldTiles; ldTiles = function (b) { const out = _lt(b);
+      try { const M = LD_MOD[b[1]]; if (!M || M.kind !== "arena" || b[0] === "warw1") return out; const A = par(b);
+        for (const t of out) { const q = zone(A, t[0] + 0.5, t[1] + 0.5); if (q && (q.k === "st" || (q.r > A.rf + 1.0 && q.r <= A.ro - (A.w ? 0.7 : 0.9)))) t[2] = "p"; } } catch (e) { if (S.err++ < 3) console.warn("AR386 tuiles", e); }
+      return out; }; }
 })();
 </script>
 </body>
