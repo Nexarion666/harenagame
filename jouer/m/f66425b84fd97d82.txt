@@ -8469,7 +8469,7 @@ boot();
     try { add("⚔️", "Arène d'été", AR_C.x, AR_C.y); add("⚔️", "Arène d'hiver", AR_CN.x, AR_CN.y); } catch (e) { }
     try { add("🏰", "Château sombre", CST.x, CST.z); add("🏰", "Château d'hiver", CSTN.x, CSTN.z); if (window.CITIES) for (const c of CITIES) add(c.icon, c.nm.replace(/^la /, ""), c.cx, c.cz, c.big); } catch (e) { }
     try { add("🏟️", "Arène du désert", DA.x, DA.y); } catch (e) { }
-    try { if (window.ROME_PLACES) for (const q of ROME_PLACES) add(q[0], q[1], q[2], q[3]); } catch (e) { }
+    try { if (window.ROME_PLACES) for (const q of ROME_PLACES) add(q[0], q[1], q[2], q[3], q[4]); } catch (e) { }
     try { add("🔺", "Pyramide", PYR.tx, PYR.ty); } catch (e) { }
     try { if (window.MENH) for (const m of MENH.list) add("🗿", m.id === "r" || m.id === "rf" ? m.n : "Menhir", m.tx, m.ty); } catch (e) { }
     try { add("🌲", "Forêt", (FX + EX) / 2, FOREST_TOP + 60, 1); } catch (e) { }
@@ -8531,7 +8531,7 @@ boot();
     { const nr = Math.max(2 / RM, (dist - 1) * 0.25); if (Math.abs(cam.near - nr) > nr * 0.05) { cam.near = nr; cam.far = Math.max(60, dist * 30); cam.updateProjectionMatrix(); } }   // profondeur précise à toutes les altitudes
     ren.render(scn, cam);
     const taken = [];   // pas d'étiquettes empilées : une étiquette qui en chevauche une déjà placée est cachée
-    for (const L of PL) { const s = place(L.el, L.dir, RW, L.big ? ALT(9000) : ALT(1600)); if (!s) continue; const w = (L.w = L.w || L.el.offsetWidth || 80) / 2 + 4, hh = 11;
+    for (const L of PL) { const s = place(L.el, L.dir, RW, L[1] === "Las Vegas" || L[1] === "Givreval" ? ALT(90000) : L.big ? ALT(9000) : ALT(1600)); if (!s) continue; const w = (L.w = L.w || L.el.offsetWidth || 80) / 2 + 4, hh = 11;
       if (taken.some(r => Math.abs(r[0] - s[0]) < r[2] + w && Math.abs(r[1] - s[1]) < 2 * hh)) L.el.style.opacity = 0; else taken.push([s[0], s[1], w]); }
     const seen = new Set();
     for (const o of people()) {
@@ -49621,7 +49621,7 @@ body.as408 :is(#hud,#abar,#barGhost,#dps,#topBtns,#chat,#talkHint,#banner,#toast
     L("rome", "Rome", "à Rome", /\brome\b|colisee|forum romain/, [-2588, 1011], "r", ["Toute la ville est là : le Colisée, le Forum, les insulae. On s'y perd avec plaisir."]),
     L("gizeh", "les pyramides de Gizeh", "aux pyramides de Gizeh", /gize|ghys|pyramides?\b|sphinx/, [-424, 1680], "gz", ["Les grandes pyramides du plateau. Va les voir au lever du soleil."]),
     L("lac", "le Grand Lac", "au Grand Lac", /\blac\b|nager|nage|baignade/, [-14600, 5600], null, ["Immense, à l'ouest, au bord de l'autoroute A1. Et oui, on peut y nager."]),
-    L("givreval", "Givreval", "à Givreval", /givreval|montagnes?\b|\bski|cimes|neige|village d hiver/, [-2345, -5030], null, ["Un village dans la neige, tout en haut de la route des Cimes : une église, une auberge, et du vin chaud.", "Prends la route des Cimes depuis l'autoroute, côté est. Attention aux lacets."]),
+    L("givreval", "Givreval", "à Givreval", /givreval|montagnes?\b|\bski|cimes|neige|village d hiver/, [-2345, -5030], "giv", ["Un village dans la neige, tout en haut de la route des Cimes : une église, une auberge, et du vin chaud.", "Prends la route des Cimes depuis l'autoroute, côté est. Attention aux lacets."]),
     L("labyrinthe", "le Labyrinthe impérial", "au Labyrinthe", /labyrinthe/, [1065, 2431], "k", ["Des murs de cinq mètres et un trône au milieu. Astuce : garde toujours la main sur le même mur."]),
     L("domus", "la Domus Aurea", "à la Domus Aurea", /domus|aurea/, [1130, 2238], "m", ["Un palais à 25 millions d'or, avec casino privé. Moi, je regarde par la fenêtre."]),
     L("morteval", "le château de Morteval", "au château de Morteval", /morteval|\bchateaux?\b|abysses/, [1060, 2040], "m", ["Des tours de soixante-dix mètres, presque deux cents chambres… et un donjon en dessous. Je n'y dors pas."]),
@@ -50333,6 +50333,78 @@ Combien de joueurs dans une équipe d'airsoft en mode équipes ?|\\b5\\b|cinq|Ci
       if (_l) _l.apply(this, arguments); if (typeof save === "undefined" || !save) return; try { const Q = []; V.list = V.get(); for (const c of V.list) { const D = A.tileDir(c.x, c.z), v = D.clone().multiplyScalar(A.RW).applyQuaternion(A.q), w = v.clone().project(A.cam), sx = (w.x + 1) / 2 * A.cv.clientWidth, sy = (1 - w.y) / 2 * A.cv.clientHeight, o = Q.find(o => Math.hypot(o.sx - sx, o.sy - sy) < 46); if (o) { if (!c.s) { o.L.push(c); if (o.L[0].s) o.L.shift(); } } else Q.push({ D, sx, sy, L: [c] }); }
         Q.forEach((o, i) => { let el = EL[i]; if (!el) { el = EL[i] = document.createElement("div"); A.labels.appendChild(el); } const c = o.L[0], m = Math.hypot(c.x - P.x / TS0, c.z - P.y / TS0), t = (c.k ? "🏎️ " : "🚗 ") + (o.L.length > 2 ? o.L.length + " voitures" : o.L.map(c => c.n + (c.d ? " (tu conduis)" : "")).join(" + ")) + " · " + (m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km"); el.className = "glCar" + (c.s ? " sh" : ""); if (el.textContent !== t) el.textContent = t; el.style.display = ""; A.place(el, o.D, A.RW + 0.5 / A.RM); }); for (let i = Q.length; i < EL.length; i++) EL[i].style.display = "none"; } catch (e) { if (!V.err++) console.warn("voitures carte", e); } };
     const lg = document.getElementById("gLeg"); if (lg) lg.insertAdjacentHTML("beforeend", "<br><i style='background:#0e3c78'></i>Tes voitures"); }
+})();
+</script>
+<script>
+// ===================== v412 : Givreval et Las Vegas dessinés sur la carte du monde + menhir de Givreval (place du marché, face à l'auberge) =====================
+(function () {
+  "use strict";
+  const warn = (k, e) => console.warn("CARTE412 " + k, e), HV = window.HIV388, T = window.CARTE412 = {};
+  const ctr = (p) => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x / (p.length / 2), z / (p.length / 2)]; };
+  function texte(g, s, x, y, h, col) { g.font = "800 " + h + "px system-ui,Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = h * 0.2; g.strokeStyle = "rgba(0,0,0,.82)"; g.strokeText(s, x, y); g.fillStyle = col || "#fff"; g.fillText(s, x, y); }
+  // bords fondus dans le paysage
+  function fondu(g, W, H, m) { g.save(); g.globalCompositeOperation = "destination-out"; for (const [x0, y0, x1, y1, a, b, w, h] of [[0, 0, m, 0, 0, 0, m, H], [W, 0, W - m, 0, W - m, 0, m, H], [0, 0, 0, m, 0, 0, W, m], [0, H, 0, H - m, 0, H - m, W, m]]) { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,1)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(a, b, w, h); } g.restore(); }
+
+  // ---------- Givreval : plan agrandi 1,8 fois autour de la grand-rue ----------
+  function village() {
+    const L = HV.PLAN, K = 1.8, S = 1.4, HW = 540, HH = 860, c = document.createElement("canvas"); c.width = HW * 2 * S; c.height = HH * 2 * S; const g = c.getContext("2d");
+    const X = u => (u * K + HW) * S, Z = v => (v * K + HH) * S, k = K * S, R = (a, b, d, e, f) => { g.fillStyle = f; g.fillRect(X(a), Z(b), (d - a) * k, (e - b) * k); };
+    g.fillStyle = "#e9f0f7"; g.fillRect(0, 0, c.width, c.height); let sd = 5; const rd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? "rgba(190,208,226,.25)" : "rgba(255,255,255,.4)"; g.beginPath(); g.ellipse(rd() * c.width, rd() * c.height, 20 + rd() * 60, 8 + rd() * 22, rd() * 3, 0, 7); g.fill(); }
+    const occ = [[-112, -46, -8, 46], [-182, -28, -112, 28], [8, -34, 52, 34]]; for (const b of HV.VB) { const r = ldRect(b[1], b[2], b[3], b[4]); occ.push([r[0] - L.CXV, r[1] - L.CZV, r[2] - L.CXV, r[3] - L.CZV, b[1]]); }
+    const pin = (u, v, r) => { for (const [q, f] of [[1, "#24452f"], [0.7, "#3b6a48"], [0.38, "#dfeaf2"]]) { g.fillStyle = f; g.beginPath(); for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8, w = r * q * (a % 2 ? 0.72 : 1) * k; g.lineTo(X(u) + Math.cos(t) * w, Z(v) + Math.sin(t) * w); } g.fill(); } };
+    const lib = (u, v) => Math.abs(u) > 12 && Math.abs(u - L.UW) > 9 && Math.abs(u - L.UE) > 9 && !L.VS.some(w => Math.abs(v - w) < 9) && !occ.some(o => u > o[0] - 5 && u < o[2] + 5 && v > o[1] - 5 && v < o[3] + 5);
+    for (let i = 0; i < 900; i++) { const u = (rd() * 2 - 1) * HW / K, v = (rd() * 2 - 1) * HH / K, out = Math.abs(u) > 205 || Math.abs(v) > 385; if (lib(u, v) && (out || i % 7 === 0)) pin(u, v, 3.5 + rd() * 3); }
+    const rue = (a, b, d, e, w) => { for (const [q, f] of [[w + 4.4, "#b9b3aa"], [w, "#6d7178"]]) { g.strokeStyle = f; g.lineWidth = q * k; g.beginPath(); g.moveTo(X(a), Z(b)); g.lineTo(X(d), Z(e)); g.stroke(); } };
+    rue(0, -HH / K, 0, HH / K, 11); for (const u of [L.UW, L.UE]) rue(u, L.VS[0], u, L.VS[3], 7.2); for (const v of L.VS) rue(L.UW - 3.6, v, L.UE + 3.6, v, 7.2);
+    for (const [q, f] of [[11, "#6d7178"]]) { g.strokeStyle = f; g.lineWidth = q * k; g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), c.height); g.stroke(); g.strokeStyle = "#f2d98a"; g.lineWidth = 1.2; g.setLineDash([12, 12]); g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), c.height); g.stroke(); g.setLineDash([]); }
+    R(-104, -46, -8, 46, "#c3b8a8"); R(-120, -18, -113, 18, "#c3b8a8"); R(7.7, -25, 13, 25, "#c3b8a8");
+    const toit = (a, b, d, e, f) => { g.fillStyle = "rgba(30,40,60,.28)"; g.fillRect(X(a) + 5, Z(b) + 5, (d - a) * k, (e - b) * k); R(a, b, d, e, f); const w = d - a > e - b; g.fillStyle = "rgba(255,255,255,.55)"; if (w) g.fillRect(X(a), Z(b), (d - a) * k, (e - b) * k / 2); else g.fillRect(X(a), Z(b), (d - a) * k / 2, (e - b) * k); g.strokeStyle = "rgba(50,34,24,.75)"; g.lineWidth = 2; g.strokeRect(X(a), Z(b), (d - a) * k, (e - b) * k); g.beginPath(); if (w) { g.moveTo(X(a), Z((b + e) / 2)); g.lineTo(X(d), Z((b + e) / 2)); } else { g.moveTo(X((a + d) / 2), Z(b)); g.lineTo(X((a + d) / 2), Z(e)); } g.stroke(); };
+    const CO = ["#8c4a38", "#6f5a4a", "#7c5243", "#5c6672", "#94604a"]; occ.slice(3).forEach((o, i) => toit(o[0], o[1], o[2], o[3], CO[i % 5]));
+    toit(13, -24, 43, 24, "#a5482f"); toit(-178, -11, -119, 11, "#56606e"); toit(-160, -22, -146, 22, "#56606e");   // auberge, église
+    pin(-56, 0, 11); g.fillStyle = "#ffd860"; for (let a = 0; a < 12; a++) { const t = a * Math.PI / 6; g.beginPath(); g.arc(X(-56) + Math.cos(t) * 8 * k, Z(0) + Math.sin(t) * 8 * k, 4, 0, 7); g.fill(); }
+    fondu(g, c.width, c.height, 150); texte(g, "🎄 Givreval", X(0), Z(-310), 120); texte(g, "Auberge", X(34), Z(38), 34); texte(g, "Église", X(-150), Z(38), 34); texte(g, "Place du marché", X(-58), Z(62), 34);
+    return [c, L.CXV - HW, L.CXV + HW, L.CZV - HH, L.CZV + HH, 24, 36];
+  }
+
+  // ---------- Las Vegas : le vrai plan (rues, bâtiments, piscines, golfs), 2 m par point ----------
+  function ville(D, C, bas, etire) {
+    const B = C.B, S = 0.5, W = (B[2] - B[0]) * S, H = (B[3] - B[1]) * S, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), X = v => (v / 10 - B[0]) * S, Z = v => (v / 10 - B[1]) * S;
+    const tr = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(X(p[i]), Z(p[i + 1])); };
+    g.fillStyle = "#c9b792"; g.fillRect(0, 0, W, H);
+    for (const q of D.G) { tr(q.p); g.fillStyle = /^(grass|park|golf|fairway|green|garden|pitch)/.test(q.k) ? "#7f9a58" : "#a3aa78"; g.fill(); }
+    for (const q of D.K) { tr(q.p); g.fillStyle = "#8b8a88"; g.fill(); }
+    const LG = { motorway: [26, "#e0a24a"], motorway_link: [10, "#d9b070"], primary: [17, "#f3ead2"], primary_link: [8, "#f3ead2"], secondary: [13, "#ece6d8"], secondary_link: [7, "#ece6d8"], tertiary: [10, "#e2ded4"], residential: [8, "#d8d4ca"], unclassified: [8, "#d8d4ca"], service: [4.5, "#bdb8ad"], pedestrian: [9, "#e9d9bb"], busway: [7, "#d8d4ca"] }, OR = Object.keys(LG).reverse();
+    g.lineJoin = g.lineCap = "round"; const RO = {}; for (const r of D.R) if (LG[r.k]) (RO[r.k] = RO[r.k] || []).push(r);
+    const ligne = (k, w, f) => { g.strokeStyle = f; g.lineWidth = w * S; g.beginPath(); for (const r of RO[k] || []) { const p = r.p; g.moveTo(X(p[0]), Z(p[1])); for (let i = 2; i < p.length; i += 2) g.lineTo(X(p[i]), Z(p[i + 1])); } g.stroke(); };
+    for (const k of OR) if (LG[k][0] > 7) ligne(k, LG[k][0] + 5, "#6f675a"); for (const k of OR) ligne(k, LG[k][0], LG[k][1]);
+    for (const q of D.W) { tr(q.p); g.fillStyle = "#3f9fca"; g.fill(); }
+    const CT = ["#b9a48a", "#a89686", "#c4b29a", "#9c948c", "#b39a84"]; D.B.forEach((q, i) => { if (q.n === "Fayla Reservoir") return; const t = Math.min(14, 3 + (q.h || 12) * 0.08); g.save(); g.translate(t * 0.45, t * 0.45); tr(q.p); g.fillStyle = "rgba(20,16,12,.35)"; g.fill(); g.restore(); tr(q.p); g.closePath(); g.fillStyle = (q.a || 0) > 16000 && q.st !== "pkg" ? "#d08a5a" : (q.h || 0) > 45 ? "#8fa3b5" : CT[i % 5]; g.fill(); g.strokeStyle = "rgba(45,32,22,.7)"; g.lineWidth = 1; g.stroke(); });
+    const m = (x, z) => [X(x * 10), Z(z * 10)];
+    if (!bas) { // repères dessinés
+      let [a, b] = m(-524, 2197), r = 92 * S; for (const [p, q, f] of [[[-1, -1], [1, -1], "#2c3036"], [[1, -1], [1, 1], "#454b54"], [[1, 1], [-1, 1], "#15171b"], [[-1, 1], [-1, -1], "#383d45"]]) { g.fillStyle = f; g.beginPath(); g.moveTo(a, b); g.lineTo(a + p[0] * r, b + p[1] * r); g.lineTo(a + q[0] * r, b + q[1] * r); g.fill(); }
+      [a, b] = m(712, -691); r = 80 * S; const q = g.createRadialGradient(a - r * 0.3, b - r * 0.3, 2, a, b, r); q.addColorStop(0, "#9fd8ff"); q.addColorStop(0.5, "#3d62e0"); q.addColorStop(1, "#141a52"); g.fillStyle = q; g.beginPath(); g.arc(a, b, r, 0, 7); g.fill();
+      [a, b] = m(1245, -3605); g.fillStyle = "#e8e4da"; g.beginPath(); g.arc(a, b, 34 * S, 0, 7); g.fill(); g.strokeStyle = "#b03a3a"; g.lineWidth = 5; g.stroke();
+    }
+    fondu(g, W, H, 70);
+    const N = bas ? [["Centre-ville", 2000, -7330, 100], ["Rue Fremant", 2430, -6390, 56], ["Plozo", 1960, -6270, 40], ["Goldan Nuggat", 2180, -6010, 38], ["El Cortaz", 2850, -5930, 40], ["Circo", 2170, -6490, 36]]
+      : [["Luxar", -524, 2330, 64], ["Parys", -80, 350, 64], ["Venetion", 190, -850, 60], ["Sphera", 760, -540, 60], ["Tour Strot", 1245, -3480, 60], ["Bellagia", -420, 270, 54], ["Caesors", -560, -120, 54], ["Arya", -640, 850, 54], ["MGN Grond", 60, 1330, 54], ["Mandaley Bay", -480, 2540, 54], ["Stade", -1190, 2560, 54], ["Circas Circas", 440, -2400, 54], ["Resarts World", 250, -2030, 50], ["Fontaineblau", 980, -2620, 50], ["Flaminga", -60, -150, 46], ["Encora", 450, -1430, 50], ["New Yark", -420, 1560, 46], ["Excalibor", -500, 1850, 46]];
+    for (const [n, x, z, h] of N) { const [a, b] = m(x, z); const e = Math.min(6, etire(C.X + x, C.Z + z)), k = Math.min(1, 2.6 / e); g.save(); g.translate(a, b); g.scale(e, 1); texte(g, n, 0, 0, h * S * Math.max(0.62, k)); g.restore(); }   // e : les noms gardent leurs proportions malgré la courbure du globe
+    return [c, C.X + B[0], C.X + B[2], C.Z + B[1], C.Z + B[3], 40, bas ? 44 : 90];
+  }
+
+  if (typeof bbGlobeLayers === "function") { const _b = bbGlobeLayers; bbGlobeLayers = function (grp, tileDir, V, RW, nb) { _b(grp, tileDir, V, RW, nb);
+    const pose = (o, h) => { const [c, x0, x1, z0, z1, nx, nz] = o, t = new THREE.CanvasTexture(c); t.anisotropy = 8; const geo = new THREE.PlaneGeometry(1, 1, nx, nz), p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { tileDir(x0 + uv.getX(i) * (x1 - x0), z0 + (1 - uv.getY(i)) * (z1 - z0), V).multiplyScalar(RW * h); p.setXYZ(i, V.x, V.y, V.z); } geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, nb(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 })))); };
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), etire = (x, z) => { tileDir(x - 50, z, A); tileDir(x + 50, z, B); const w = A.distanceTo(B); tileDir(x, z - 50, A); tileDir(x, z + 50, B); return A.distanceTo(B) / w; };
+    try { if (HV && HV.PLAN && HV.VB) pose(village(), 1.00001); } catch (e) { warn("Givreval", e); }
+    try { if (window.VG399 && window.CITY399) pose(ville(VG399, CITY399, 0, etire), 1.00001); } catch (e) { warn("Vegas", e); }
+    try { if (window.VG403 && window.DWT403) pose(ville(VG403, DWT403, 1, etire), 1.00001); } catch (e) { warn("centre", e); }
+  }; }
+  try { const R = window.ROME_PLACES = window.ROME_PLACES || []; if (HV && HV.PLAN) R.push(["🎄", "Givreval", HV.PLAN.CXV, HV.PLAN.CZV, 1]); if (window.CITY399) { const C = CITY399; R.push(["🎰", "Las Vegas", C.X, C.Z - 1200, 1]); } } catch (e) { warn("lieux", e); }
+
+  // ---------- menhir : place du marché de Givreval, au bord de la grand-rue, juste en face de l'auberge ----------
+  (function menh() { if (!window.MENH || !MENH.ready || !MENH.mesh) return setTimeout(menh, 1000); if (!HV || !HV.PLAN || MENH.list.some(m => m.id === "giv")) return; const n = "Menhir de Givreval (face à l'auberge)", m = { tx: Math.round(HV.PLAN.CXV - 12), ty: Math.round(HV.PLAN.CZV + 14), n, id: "giv", def: { id: "giv", n, icon: "🎄", lock: () => true, why: "" } };
+    try { const g = MENH.mesh(m, 412); g.position.y = 0.13; SC.add(g); m.g = g; } catch (e) { warn("menhir", e); } MENH.list.push(m); })();
 })();
 </script>
 </body>
