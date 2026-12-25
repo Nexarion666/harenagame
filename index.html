@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Harena — le monde des arènes</title>
-<meta name="description" content="Harena : un monde 3D à jouer dans ton navigateur. Arènes de gladiateurs, royaumes et châteaux, casino, karting, golf, cartes à collectionner et donjons.">
+<title>Harena — un monde où chaque personnage a sa conscience</title>
+<meta name="description" content="Harena : un monde 3D gratuit dans ton navigateur, peuplé de personnages qui ont leur mémoire, leurs ambitions et leur propre cerveau, nourri par l'IA. Sports, courses, avions, airsoft, casinos, cartes, arènes, royaumes et énigmes.">
 <meta property="og:title" content="Harena">
-<meta property="og:description" content="Un monde 3D gratuit à jouer dans le navigateur : arènes, royaumes, casino, karting, golf, cartes et donjons.">
+<meta property="og:description" content="Harena : un monde 3D gratuit dans ton navigateur, peuplé de personnages qui ont leur mémoire, leurs ambitions et leur propre cerveau, nourri par l'IA. Sports, courses, avions, airsoft, casinos, cartes, arènes, royaumes et énigmes.">
 <style>
   :root{
     --bg:#0d1017; --bg2:#151a24; --card:#1a2030; --line:#2a3245;
@@ -39,7 +39,7 @@
   .hero h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(56px,11vw,128px);letter-spacing:.14em;margin:0;line-height:1;
     background:linear-gradient(180deg,#fff3cf,var(--gold) 60%,#8a6a2c);-webkit-background-clip:text;background-clip:text;color:transparent;
     text-shadow:0 0 60px rgba(217,178,95,.25)}
-  .hero p.tag{font-size:clamp(18px,2.4vw,22px);color:var(--text);max-width:680px;margin:22px auto 0}
+  .hero p.tag{font-size:clamp(18px,2.4vw,22px);color:var(--text);max-width:720px;margin:22px auto 0;text-wrap:balance}
   .hero p.sub{color:var(--muted);margin:10px auto 0;max-width:640px}
   .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:38px}
   .btn{display:inline-block;padding:16px 38px;border-radius:8px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:.04em;transition:transform .12s,background .12s}
@@ -51,42 +51,52 @@
   .badge18{display:inline-block;border:1px solid var(--red);color:#f0a39c;border-radius:4px;padding:0 6px;font-weight:700;font-size:13px;margin-right:6px}
 
   section{padding:80px 0;border-top:1px solid var(--line)}
-  section h2{font-family:Georgia,"Times New Roman",serif;font-size:34px;margin:0 0 8px;color:var(--gold2);letter-spacing:.03em}
+  section h2{text-wrap:balance;font-family:Georgia,"Times New Roman",serif;font-size:34px;margin:0 0 8px;color:var(--gold2);letter-spacing:.03em}
   section .lead{color:var(--muted);margin:0 0 36px;max-width:720px}
-
-  /* ce qu'on peut faire */
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 22px 20px;transition:border-color .15s,transform .15s}
-  .card:hover{border-color:rgba(217,178,95,.6);transform:translateY(-2px)}
-  .card .ic{font-size:30px;line-height:1}
-  .card h3{margin:12px 0 6px;font-size:18px}
-  .card p{margin:0;color:var(--muted);font-size:15px}
-
-  /* chiffres */
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;margin-top:40px}
-  .stat{text-align:center;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}
-  .stat b{display:block;font-family:Georgia,serif;font-size:36px;color:var(--gold2)}
-  .stat span{color:var(--muted);font-size:14px}
 
   /* commandes */
   .keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px 30px}
   .key{display:flex;gap:14px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
   kbd{min-width:44px;text-align:center;display:inline-block;padding:4px 9px;border-radius:6px;background:#232a3b;border:1px solid #39435a;border-bottom-width:3px;font:600 14px ui-monospace,Consolas,monospace;color:var(--text)}
 
-  /* nouveautés */
-  .news{display:grid;gap:14px}
-  .news article{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:16px 20px}
-  .news h3{margin:0 0 4px;font-size:17px}
-  .news h3 small{color:var(--gold);font-weight:600;margin-right:8px}
-  .news p{margin:0;color:var(--muted);font-size:15px}
+  /* personnages */
+  .ames{text-align:center;background:radial-gradient(700px 320px at 50% 0,rgba(217,178,95,.13),transparent 70%)}
+  .ames h2{font-size:clamp(30px,5vw,50px);margin:0 auto 16px;max-width:18ch;line-height:1.15}
+  .ames .phrase{margin:0;font-size:clamp(18px,2.2vw,22px);text-wrap:balance}
+  .ames .petit{margin:22px 0 0;font-size:14px;color:var(--muted)}
+
+  /* carrés */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 14px;text-align:center}
+  .card .ic{font-size:40px;line-height:1;margin-bottom:14px}
+  .card h3{margin:0 0 4px;font-size:20px;color:var(--gold2)}
+  .card p{margin:0;font-size:15px;color:var(--muted);text-wrap:balance}
+
+  .tout{grid-template-columns:repeat(3,1fr)}
+  .tout .card{padding:26px 22px}
+  .tout .seul{display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .seul .ic{font-size:64px}
+  .tout .seul h3{font-size:30px;margin:0}
+  .tout h3{font-size:23px;margin-bottom:10px}
+  .tout ul{margin:0;padding:0;list-style:none}
+  .tout li{padding:3px 0;font-size:16px;line-height:1.4;text-wrap:balance}
+
+  .fous{margin-top:16px;padding:34px 20px;border-color:rgba(200,70,60,.55);background:radial-gradient(600px 220px at 50% 0,rgba(190,50,45,.28),transparent 75%),var(--card)}
+  .fous .ic{font-size:52px}
+  .fous h3{font-size:clamp(24px,3vw,30px);color:#f0a39c;margin-bottom:10px}
+  .fous p{font-size:18px;color:var(--text)}
+  .fous .fin{margin-top:8px;font-weight:700}
 
   /* bas de page */
   .final{text-align:center;background:radial-gradient(ellipse at 50% 0%, rgba(217,178,95,.15), transparent 60%)}
   footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px}
   footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+  @media (max-width:560px){.tout{grid-template-columns:1fr}}
   @media (max-width:640px){
     nav a:not(.btn-sm){display:none}
+    section{padding:56px 0;scroll-margin-top:24px}
     .hero{padding:80px 0 90px}
   }
 </style>
@@ -97,7 +107,8 @@
   <div class="wrap">
     <a class="logo" href="#">HARENA</a>
     <nav>
-      <a href="#monde">Le monde</a>
+      <a href="#personnages">Les personnages</a>
+      <a href="#faire">Quoi faire</a>
       <a href="#commandes">Commandes</a>
       <a class="btn-sm" href="jouer/">Jouer</a>
     </nav>
@@ -107,36 +118,52 @@
 <div class="hero">
   <div class="wrap">
     <h1>HARENA</h1>
-    <p class="tag">Un immense monde 3D à jouer directement dans ton navigateur. Bats-toi dans l'arène, conquiers des châteaux, fais fortune au casino.</p>
-    <p class="sub">Gratuit, rien à installer, en ligne avec les autres joueurs.</p>
+    <p class="tag">Un monde vivant, où chaque personnage pense par lui-même.</p>
+    <p class="sub">Gratuit. Rien à installer.</p>
     <div class="cta">
       <a class="btn play" href="jouer/">▶ JOUER MAINTENANT</a>
-      <a class="btn ghost" href="#monde">Découvrir le monde</a>
+      <a class="btn ghost" href="#faire">Quoi faire</a>
     </div>
     <p class="note"><span class="badge18">18+</span>Ordinateur avec clavier et souris (manette Xbox acceptée).</p>
   </div>
 </div>
 
-<section id="monde">
+<section class="ames" id="personnages">
   <div class="wrap">
-    <h2>Un monde, mille choses à faire</h2>
-    <p class="lead">Harena commence dans une clairière, au milieu d'une forêt. Autour, il y a des cités, des déserts, une Rome antique, des royaumes en guerre… et tout un monde à explorer.</p>
+    <h2>Chaque personnage a sa conscience</h2>
+    <p class="phrase">Tes choix et leurs souvenirs écrivent l'histoire.</p>
     <div class="grid">
-      <div class="card"><div class="ic">⚔️</div><h3>Arènes et gladiateurs</h3><p>Duels, séries de combats, gladiateurs en équipe en 3 contre 3 ou 10 contre 10, et paris sur chaque combat.</p></div>
-      <div class="card"><div class="ic">🏰</div><h3>Royaumes et châteaux</h3><p>Plus de 100 châteaux à prendre, des gardes à équiper et des guerres entre royaumes.</p></div>
-      <div class="card"><div class="ic">🎰</div><h3>Casino impérial</h3><p>Poker et tournois, blackjack et tables de jeu, dans un casino de luxe avec restaurant.</p></div>
-      <div class="card"><div class="ic">🏎️</div><h3>Karting, voitures et F1</h3><p>Courses de karting, voitures à acheter et à conduire, une autoroute qui fait le tour du monde et un circuit de F1.</p></div>
-      <div class="card"><div class="ic">⛳</div><h3>Golf et mini-putt</h3><p>Un parcours de golf complet et un mini-putt de 18 trous dans les dunes.</p></div>
-      <div class="card"><div class="ic">🃏</div><h3>Les Arcanes</h3><p>Un jeu de cartes à collectionner : boosters, decks, échanges et un maître à défier.</p></div>
-      <div class="card"><div class="ic">💀</div><h3>Donjons</h3><p>Des donjons de plus en plus durs, un mode hardcore et du butin rare.</p></div>
-      <div class="card"><div class="ic">🏡</div><h3>Maisons et manoirs</h3><p>Achète une maison ou un manoir, meuble-la et reçois tes amis.</p></div>
-      <div class="card"><div class="ic">🤝</div><h3>Des PNJ vivants</h3><p>Fais-toi des amis qui te suivent, se battent avec toi, jouent avec toi et t'attendent chez toi.</p></div>
+      <div class="card"><div class="ic">🧠</div><h3>Une conscience</h3><p>Un cerveau nourri par l'IA</p></div>
+      <div class="card"><div class="ic">💭</div><h3>Des souvenirs</h3><p>Ils se rappellent de toi</p></div>
+      <div class="card"><div class="ic">🔥</div><h3>Des ambitions</h3><p>Ils vivent leur propre vie</p></div>
+      <div class="card"><div class="ic">🤝</div><h3>De vrais liens</h3><p>Fais-toi des amis</p></div>
     </div>
+    <div class="card fous">
+      <div class="ic">👁️</div>
+      <h3>Certains sont devenus fous</h3>
+      <p>Deux IA en même temps dans la tête. Une conscience. L'envie de dominer le monde.</p>
+      <p class="fin">Et ils ne savent pas qu'ils sont des IA.</p>
+    </div>
+    <p class="petit">L'IA s'active dans le menu d'accueil du jeu.</p>
+  </div>
+</section>
 
-    <div class="stats">
-      <div class="stat"><b>104</b><span>châteaux</span></div>
-      <div class="stat"><b>16</b><span>menhirs de téléportation</span></div>
-      <div class="stat"><b>36</b><span>trous de golf et de mini-putt</span></div>
+<section id="faire">
+  <div class="wrap">
+    <h2>Tout ce que tu peux faire</h2>
+    <div class="grid tout">
+      <div class="card"><div class="ic">🎰</div><h3>Casinos</h3><ul><li>Le Banquier, dans sa salle de spectacle</li><li>Grands tournois de poker</li><li>Blackjack et baccara</li><li>Roulette</li><li>Craps et sic bo</li><li>Roue de la fortune</li><li>Las Vegas</li><li>Suites, restaurants et bars</li><li>Boîte de nuit</li></ul></div>
+      <div class="card seul"><div class="ic">🔫</div><h3>Airsoft</h3></div>
+      <div class="card"><div class="ic">⚔️</div><h3>Combat</h3><ul><li>Duels dans l'arène</li><li>Combats en équipe</li><li>Tournois de gladiateurs</li><li>Duels à mort</li><li>Donjons et boss</li><li>Labyrinthe</li><li>Catacombes</li><li>Sorts et équipement</li><li>Familiers</li></ul></div>
+      <div class="card"><div class="ic">🏎️</div><h3>Course</h3><ul><li>Karting</li><li>Formule 1</li><li>Drift</li><li>Voitures à acheter</li><li>Essais sur route</li><li>Autoroute</li><li>Route de montagne</li></ul></div>
+      <div class="card"><div class="ic">✈️</div><h3>Avions</h3><ul><li>Jets et avions à piloter</li><li>Missions de pilote</li><li>Plusieurs aéroports</li><li>Essais gratuits</li><li>Ton propre avion</li><li>Tes amis à bord</li></ul></div>
+      <div class="card"><div class="ic">⛳</div><h3>Sports</h3><ul><li>Golf</li><li>Mini-putt</li><li>Baseball</li><li>Skateboard et concours</li><li>Ski</li><li>Planche à neige</li><li>Natation</li></ul></div>
+      <div class="card"><div class="ic">👑</div><h3>Royaumes</h3><ul><li>Provoque un roi en combat à mort dans l'arène</li><li>Prends son trône et son royaume</li><li>Construis ton propre royaume</li><li>Ta ville, ton casino, ton arène</li><li>Défends ton royaume</li><li>Châteaux à conquérir</li><li>Armée de gardes</li></ul></div>
+      <div class="card"><div class="ic">🏠</div><h3>Maisons</h3><ul><li>Maisons et manoirs</li><li>Appartements de luxe</li><li>Palais romain</li><li>Construction libre</li><li>Meubles et piscine</li><li>Casino privé</li><li>Vie à deux avec un PNJ</li></ul></div>
+      <div class="card"><div class="ic">🃏</div><h3>Cartes et échecs</h3><ul><li>Boosters à ouvrir</li><li>Decks à monter</li><li>Échanges</li><li>Tournois contre des champions</li><li>Échecs</li></ul></div>
+      <div class="card"><div class="ic">👕</div><h3>Style</h3><ul><li>Visage, corps, coiffure</li><li>Boutique de vêtements</li><li>Skins d'équipement</li><li>Couleurs d'armes</li><li>Skins de tes amis PNJ</li></ul></div>
+      <div class="card"><div class="ic">🌍</div><h3>Monde ouvert</h3><ul><li>Une véritable planète</li><li>Aucun mur invisible</li><li>Pas de fin, pas de limite</li><li>Cités et villages</li><li>Désert, jungle, lagon</li><li>Montagnes enneigées</li><li>Château gothique</li><li>Grandes énigmes liées à la vie réelle</li></ul></div>
+      <div class="card seul"><div class="ic">✨</div><h3>Et beaucoup plus</h3></div>
     </div>
   </div>
 </section>
@@ -160,8 +187,8 @@
 
 <section class="final" id="bientot">
   <div class="wrap">
-    <h2>Prêt pour l'arène ?</h2>
-    <p class="lead" style="margin:0 auto 30px">Ton aventure commence dans la clairière. Le premier chargement prend une minute ou deux (environ 115 Mo), ensuite le jeu démarre vite.</p>
+    <h2>Quelqu'un t'attend déjà</h2>
+    <p class="lead" style="margin:0 auto 30px">Ton aventure commence dans la clairière. Le premier chargement est long (environ 200 Mo). Ensuite, le jeu démarre vite.</p>
     <a class="btn play" href="jouer/">▶ JOUER MAINTENANT</a>
   </div>
 </section>
