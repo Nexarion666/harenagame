@@ -5006,6 +5006,7 @@ function dress(ch, look) {
 }
 // ---------- construction d'un personnage ----------
 const lookKey = l => [l.s | 0, l.k | 0, l.h | 0, l.hc, l.b | 0, l.o | 0, l.oc, l.hat | 0, l.w | 0, l.sk | 0, l.tn | 0, l.gw || 0, l.nc | 0, l.dv | 0, l.nj | 0, l.hv | 0, l.fc | 0, l.bw | 0, l.ht | 0, l.hs | 0, l.ar | 0, l.nw | 0, l.tq | 0, l.hb ? l.hb.join("-") : 0].join("_");
+const BOU_SK = { pal2: 1, pala: 1 };   // v493 : modèles qui ont déjà leur bouclier
 function char3(look) { if (look && look.hb && window.LINGE) look = LINGE.look(look);
   const skk = look.sk ? SKIN_KEYS[(look.sk | 0) - 1] : null, C = skk ? CHG["sk_" + skk] : CHG[look.s ? "female" : "male"], g = new THREE.Group(); g.char = true; g.hgt = 2.1; g.fixedScale = 0.95;
   const bones = C.B.map(b => { const bn = new THREE.Bone(); bn.position.fromArray(b.t); bn.quaternion.fromArray(b.q); bn.scale.fromArray(b.s); return bn; });
@@ -5027,7 +5028,7 @@ function char3(look) { if (look && look.hb && window.LINGE) look = LINGE.look(lo
   const hn = skk ? null : HAIRS[sex][look.h | 0]; if (hn && C.hair[hn]) bones[C.idx.Head].add(new THREE.Mesh(C.hair[hn].geo, hairMat(C.hair[hn].tx)));
   if (!skk && sex === "male" && look.b && C.hair.Hair_Beard) bones[C.idx.Head].add(new THREE.Mesh(C.hair.Hair_Beard.geo, hairMat("hair1")));
   ch.fs = look.s ? 0.9 : 1; ch.sex = sex; ch.skel = skel; dress(ch, look); armWear(ch, look); if (window.TENW) TENW(ch, look); if (look.hb && window.LINGE) LINGE.habille(ch, look); g.ch = ch; g.qm = C.B.map(() => new THREE.Quaternion()); g.atkS = -9; g.atkN = 0; g.ph = Math.random() * 3; g.curKey = "";
-  g.cast = !!look.c; g.idle = look.w ? "Idle_Shield_Loop" : (look.hat | 0) === 2 ? "Idle_Lantern_Loop" : "Idle_FoldArms_Loop";
+  g.cast = !!look.c; g.brasG = look.w && !ch.bou && !BOU_SK[skk] ? (look.nw ? 2 : 1) : 0; g.idle = look.w ? "Idle_Shield_Loop" : (look.hat | 0) === 2 ? "Idle_Lantern_Loop" : "Idle_FoldArms_Loop";
   return g;
 }
 // ---------- animation : clips de l'Universal Animation Library 2 (rotations relatives au repos), fondu entre états ----------
@@ -5090,6 +5091,12 @@ function charAnim(g, tnow, moving, swing, mount, block, cyc) {
     const p = C.par[i], nm = C.B[i].n, pq = p >= 0 ? g.qm[p] : QR.identity();
     QA.fromArray(clip.q, (i0 * nb + i) * 4); QB.fromArray(clip.q, (i1 * nb + i) * 4); QD.copy(QA).slerp(QB, fr); QT.copy(C.lq[i]).multiply(QD);
     if (lc && C.legB[i]) { QA.fromArray(lc.q, (j0 * nb + i) * 4); QB.fromArray(lc.q, (j1 * nb + i) * 4); QD.copy(QA).slerp(QB, fj); QT.copy(C.lq[i]).multiply(QD); if (p === pvi) { QP.copy(pq).invert().multiply(QLP); QT.premultiply(QP); } }
+    if (g.brasG && key === "Idle_Shield_Loop" && ARMS.test(nm) && (nm.endsWith("_l") || g.brasG === 2)) {   // v493 : pas de bouclier : bras le long du corps (les deux si rien n'est en main)
+      if (!C.rq493) { C.rq493 = []; for (const j of C.order) C.rq493[j] = C.par[j] >= 0 ? C.rq493[C.par[j]].clone().multiply(C.lq[j]) : C.lq[j].clone(); }   // orientation de chaque os au repos
+      const left = nm.endsWith("_l"); QT.copy(C.lq[i]);
+      if (nm.startsWith("upperarm")) { RQ1.setFromAxisAngle(AX, -0.05 + 0.025 * Math.sin(t * 2.513)); RQ2.setFromAxisAngle(AZ, left ? -1.36 : 1.36); QT.copy(pq).invert().multiply(RQ1).multiply(RQ2).multiply(C.rq493[i]); }
+      else if (nm.startsWith("lowerarm")) { RQ1.setFromAxisAngle(AX, -0.2); QP.copy(pq); QT.copy(QP).invert().multiply(RQ1).multiply(QP).multiply(C.lq[i]); }
+    }
     if (key === "walk" && ARMS.test(nm)) {   // marche : bras qui balancent naturellement, opposés aux jambes (le clip fourni fait marcher en portant un objet)
       if (nm.startsWith("upperarm") || nm.startsWith("lowerarm")) {
         const ww = (clip.w[i0] + (clip.w[i1] - clip.w[i0]) * fr - 0.45) / 0.55, left = nm.endsWith("_l");
@@ -5260,7 +5267,7 @@ function armShield(ch, k) {
   const C = ch.C, a = C.pos.lowerarm_l, b = C.pos.hand_l; if (!a || !b) return;
   const mid = a.clone().lerp(b, ARM_SH.t), R = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0));
   R.premultiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(ARM_SH.rx, ARM_SH.ry, ARM_SH.rz))); R.setPosition(mid.x, mid.y + ARM_SH.y, mid.z); R.multiply(new THREE.Matrix4().makeTranslation(0, ARM_SH.dy, 0));   // pointe vers le bas, sangle dans le tiers haut
-  armRigid(ch, "lowerarm_l", k, R);
+  if (armRigid(ch, "lowerarm_l", k, R)) ch.bou = 1;
 }
 const ARM_EP = { x: -0.07, y: 0, z: 0 };
 function armSword(ch, look) {   // épée longue modélisée à la place de l'épée de base
@@ -83402,6 +83409,55 @@ show();setInterval(show,200)
   const avant = f => function (t) { try { if (C.on && C.n && C.n.sid === ID && !C.s.jeu && !C.s.q) { const x = S.repond(t); if (x) { C.amitie(1); C.dit([x], () => C.puces()); return true; } } } catch (e) { warn("réponse", e); } return f ? f.apply(this, arguments) : false; };
   if (window.JEU450) JEU450.geste = avant(JEU450.geste); else if (window.IA449) IA449.prend = avant(IA449.prend);
   Object.assign(window.DICO454 || {}, {"💬 P : parler à Freya": "💬 P: talk to Freya", "Mon amitié ne s'achète pas ! Parle-moi, ça suffit.": "My friendship isn't for sale! Just talk to me.", "Garde ton or !": "Keep your gold!", "Te suivre ? J'ai des parties à gagner ! Viens plutôt me battre.": "Follow you? I have games to win! Come and beat me instead.", "Je vais où il y a de l'adversaire. Retrouve-moi au bookmaker !": "I go where the opponents are. Meet me at the bookmaker!", "Inscris-toi au bookmaker du karting ou de l'airsoft : je viens t'affronter pour vrai !": "Sign up at the karting or airsoft bookmaker: I'll come and take you on for real!", "Non merci, ça ne m'intéresse pas.": "No thanks, not interested.", "💛 Son amitié ne s'achète pas : discute avec elle, rends-lui service.": "💛 Her friendship isn't for sale: talk to her, do her a favour.", "Je suis Freya, une guerrière et une IA. Le karting, c'est ma passion, et l'airsoft juste après !": "I'm Freya, a warrior and an AI. Karting is my passion, with airsoft right behind!", "Oui, je suis une IA, et je ne le cache pas. Ça ne m'empêche pas de vouloir te battre !": "Yes, I'm an AI, and I don't hide it. I still want to beat you!", "Je publie mes plus belles parties sur Bluesky. Bats-moi, et tu seras peut-être dans la prochaine vidéo !": "I post my best games on Bluesky. Beat me and you might be in the next video!", "J'habite en face de la piste de karting. De ma fenêtre, je vois les courses !": "I live across from the karting track. I can watch the races from my window!", "Argent, rose et or. Tu les verras de près à l'airsoft !": "Silver, pink and gold. You'll see them up close at airsoft!", "Le karting d'abord, l'airsoft ensuite. Et j'adore la neige !": "Karting first, then airsoft. And I love the snow!"});
+})();
+</script>
+<script>
+// ===== v494 : traces dans la neige : largeur selon l'angle vrai de la planche, sillon, carre qui creuse, neige raclée et bourrelets (ski, planche, snowskate) =====
+(() => {
+  "use strict"; const PI = Math.PI, cl = (x, a, b) => x < a ? a : x > b ? b : x, N = 260, MARGE = 0.24, wr = a => a - Math.round(a / (2 * PI)) * 2 * PI;
+  const COTES = { k: [1.55, 0.085], s: [1.32, 0.25], n: [0.86, 0.20] };   // carre utile (m), largeur (m)
+  const VERT = "attribute vec4 aT; attribute float aC; varying vec4 vT; varying float vC; varying float vD;\n", BRUIT = `
+varying vec4 vT; varying float vC; varying float vD;
+float h494(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float n494(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h494(i), h494(i + vec2(1.0, 0.0)), f.x), mix(h494(i + vec2(0.0, 1.0)), h494(i + vec2(1.0, 1.0)), f.x), f.y); }
+`, NEIGE = `#include <color_fragment>
+{ float y = vT.x, w = vT.y, l = vT.z, f = clamp(vT.w, 0.0, 1.0), ci = abs(vC), pres = 1.0 - smoothstep(9.0, 42.0, vD);
+  float cote = y * vC > 0.0 ? 1.0 : 0.0, rg = n494(vec2(l * 3.3, y > 0.0 ? 3.5 : 19.5)) * 0.6 + n494(vec2(l * 9.0, y > 0.0 ? 7.5 : 29.5)) * 0.4 - 0.5;
+  float d = abs(y) - w * (1.0 + 0.24 * rg * f) - 0.014 * rg, de = 1.0 - smoothstep(-0.012 - 0.05 * f, 0.008 + 0.03 * f, d), mur = smoothstep(-0.055, -0.004, d) * de;
+  // fond : sillon lisse et bleuté ; en travers, stries dans le sens du mouvement avec des plaques de neige qui restent
+  float st = mix(0.5, n494(vec2(y * 58.0, l * 0.9)) * 0.5 + n494(vec2(y * 22.0 + 5.0, l * 0.45)) * 0.5, pres), pl = n494(vec2(y * 3.4 + 40.0, l * 0.8));
+  float creux = mix(0.11 + 0.30 * mur + 0.36 * ci, (0.05 + 0.46 * smoothstep(0.46, 0.74, st)) * mix(0.55, 1.0, pl) + 0.12 * mur, f) * de;
+  // bourrelet : neige poussée sur les bords, surtout du côté extérieur du virage, en paquets
+  float lar = 0.045 + 0.05 * ci * (1.0 - cote) + 0.15 * f * (0.45 + 0.9 * n494(vec2(l * 1.7, y > 0.0 ? 51.5 : 77.5))), mo = mix(0.6, n494(vec2(y * 24.0, l * 15.0)) * 0.55 + n494(vec2(l * 4.5, y * 7.0)) * 0.45, 0.4 + 0.6 * pres);
+  float bo = smoothstep(-0.01, 0.022, d) * (1.0 - smoothstep(lar * 0.45, lar, d + (mo - 0.5) * lar * 0.9)) * mix(0.30 + 0.60 * ci * (1.0 - cote), 0.85 * smoothstep(0.34, 0.66, mo) * (0.25 + 0.75 * smoothstep(0.28, 0.60, n494(vec2(l * 2.3, y > 0.0 ? 91.5 : 13.5)))), f);
+  float om = smoothstep(lar * 0.4, lar * 0.85, d) * (1.0 - smoothstep(lar * 0.9, lar * 1.45, d)) * (0.10 * f + 0.14 * ci * (1.0 - cote)) * (y > 0.0 ? 1.0 : 0.55);
+  float gr = pres * f * smoothstep(0.80, 0.93, n494(vec2(y * 36.0, l * 36.0))) * smoothstep(-0.28, -0.02, d) * (1.0 - smoothstep(0.02, 0.20, d)) * 0.55;
+  // de dessous en dessus : neige raclée qui efface les cannelures, ombres, neige poussée
+  float som = min(creux + om, 0.9), bl = max(bo * (0.55 + 0.45 * mo), gr), ra = f * de * (0.58 + 0.26 * pl), a1 = som + ra * (1.0 - som), a = bl + a1 * (1.0 - bl);
+  vec3 sh = mix(vec3(0.23, 0.265, 0.32), vec3(0.27, 0.305, 0.36), f), c1 = (sh * som + vec3(0.66, 0.69, 0.735) * ra * (1.0 - som)) / max(a1, 0.001);
+  diffuseColor.rgb = (vec3(0.97, 0.98, 1.0) * bl + c1 * a1 * (1.0 - bl)) / max(a, 0.001); diffuseColor.a = clamp(a, 0.0, 0.95) * vColor.a; }
+`;
+  function pose(A, id, lampe) {
+    if (!A || !A.trace) return; let MT = null;   // les 7 monts ne préparent leur relief (H, eclaire) que plus tard
+    const mat = () => { if (MT) return MT; MT = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 }); MT.userData.noHill = true;
+      MT.onBeforeCompile = sh => { if (A.eclaire) A.eclaire(sh); sh.vertexShader = VERT + sh.vertexShader.replace("#include <begin_vertex>", "vT = aT; vC = aC;\n#include <begin_vertex>").replace("#include <project_vertex>", "#include <project_vertex>\nvD = gl_Position.w;"); sh.fragmentShader = sh.fragmentShader.replace("void main() {", BRUIT + "void main() {").replace("#include <color_fragment>", NEIGE).replace("vec3 outgoingLight =", "totalEmissiveRadiance *= " + lampe + "; vec3 outgoingLight ="); }; MT.customProgramCacheKey = () => "tr494" + id; return MT; };
+    const ruban = () => { const g = new THREE.BufferGeometry(), I = [], U = new Float32Array(N * 6), at = (n, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(N * 2 * k), k)); for (let k = 0; k < N; k++) { U[k * 6 + 1] = U[k * 6 + 4] = 1; const a = k * 2, c = ((k + 1) % N) * 2; I.push(a, a + 1, c, a + 1, c + 1, c, a, c, a + 1, a + 1, c, c + 1); }
+      at("position", 3); g.setAttribute("normal", new THREE.BufferAttribute(U, 3)); at("color", 4); at("aT", 4); at("aC", 1); g.attributes.color.array.fill(1); for (let k = 0; k < N * 2; k++) g.attributes.color.array[k * 4 + 3] = 0; g.setIndex(I); const m = new THREE.Mesh(g, mat()); m.frustumCulled = false; m.renderOrder = 2; SC.add(m); return { m, i: 0, x: null, z: 0, l: 0, w: 0, f: 0 }; };
+    A.trace = (s, b) => {
+      const ski = s.g === "k", n = ski ? 2 : 1, C = COTES[ski ? "k" : s.nk ? "n" : "s"]; if (!b.tr) { b.tr = []; for (let i = 0; i < n; i++) b.tr.push(ruban()); }
+      const sol = s.m === "sol" && s.v > 0.3;
+      b.tr.forEach((q, i) => {
+        q.m.visible = true; const e = ski ? (i ? 1 : -1) : 0, ny = b.nez, x = s.x - Math.sin(ny) * e * 0.125, z = s.z + Math.cos(ny) * e * 0.125; if (!sol) { q.x = null; return; }
+        const pas = q.x == null ? 0 : Math.hypot(x - q.x, z - q.z); if (q.x != null && pas < 0.30) return;
+        // angle vrai entre la planche et la route : dérapage du virage + mise en travers au frein ; à basse vitesse, les skis freinent en chasse-neige
+        const ch = ski ? cl((b.v - 3) / 3.5, 0, 1) : 1, th = wr(ny - b.vd) + (ski ? b.fr * ch * 1.25 * s.brs + b.fr * (1 - ch) * 0.34 * -e : b.fr * 1.32 * s.brs), sb = Math.abs(Math.sin(th)), si = sb * cl(sb / 0.5, 0.25, 1), inc = cl(b.inc, -1, 1), carre = Math.min(1, Math.abs(inc) * 4) * (1 - cl(si * 2.2, 0, 1));
+        let w = (si * C[0] + Math.sqrt(1 - si * si) * C[1] * (1 - 0.70 * carre)) / 2, f = cl((si - 0.10) * 1.9, 0, 1); if (q.x != null) { const k = 1 - Math.exp(-pas * 3.2); w = q.w + (w - q.w) * k; f = q.f + (f - q.f) * k; } q.w = w; q.f = f; q.l = (q.l + pas) % 4096;
+        const k = q.i = (q.i + 1) % N, dx = Math.cos(b.vd), dz = Math.sin(b.vd), of = Math.sign(inc) * carre * C[1] * 0.35, G = q.m.geometry.attributes, P = G.position, c = G.color.array, T = G.aT.array, al = q.x == null ? 0 : ski && i ? 1 - f * ch : 1, sg = A.surf(x, z), sl = 1 / Math.hypot(sg.gx, 1, sg.gz);
+        for (const u of [0, 1]) { const y = (u ? 1 : -1) * (w + MARGE), X = x - dz * (y + of), Z = z + dx * (y + of), j = k * 2 + u; P.setXYZ(j, A.TX - X, A.H(X, Z) + 0.058, A.CZ - Z); c[j * 4 + 3] = al; T[j * 4] = y; T[j * 4 + 1] = w; T[j * 4 + 2] = q.l; T[j * 4 + 3] = f; G.aC.array[j] = inc; G.normal.setXYZ(j, sg.gx * sl, sl, sg.gz * sl); }
+        const nx = (k + 1) % N; for (const u of [0, 1]) { const j = k * 2 + u, h = nx * 2 + u; c[h * 4 + 3] = 0; P.setXYZ(h, P.getX(j), P.getY(j), P.getZ(j)); for (let v = 0; v < 4; v++) T[h * 4 + v] = T[j * 4 + v]; G.aC.array[h] = inc; G.normal.setXYZ(h, sg.gx * sl, sl, sg.gz * sl); }
+        for (let u = 2; u < 30; u++) for (const v of [0, 1]) c[(((k + u) % N) * 2 + v) * 4 + 3] *= 0.93; for (const u of ["position", "normal", "color", "aT", "aC"]) G[u].needsUpdate = true; q.x = x; q.z = z; }); };
+  }
+  pose(window.MH460, "a", "2.5"); pose(window.MS471, "b", "3.7");
 })();
 </script>
 </body>
